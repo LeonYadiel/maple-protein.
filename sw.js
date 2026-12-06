@@ -1,7 +1,8 @@
 
 /* CACHE CONFIGURATION */
 
-const CACHE = 'maple-protein-v1.2';
+const CACHE_PREFIX = 'maple-protein-';
+const CACHE = CACHE_PREFIX + 'v1.3';
 
 const FILES = [
   './',
@@ -32,7 +33,7 @@ self.addEventListener('activate', e => {
         Promise.all(
           keys
             .filter(k =>
-              k.startsWith('maple-protein-') &&
+              k.startsWith(CACHE_PREFIX) &&
               k !== CACHE
             )
             .map(k => caches.delete(k))
@@ -49,23 +50,32 @@ self.addEventListener('fetch', e => {
 
   if (
     e.request.method !== 'GET' ||
-    new URL(e.request.url).origin !== self.location.origin
+    !e.request.url.startsWith(self.registration.scope)
   ) {
     return;
   }
 
   e.respondWith(
     fetch(e.request)
-      .catch(() =>
-        caches.match(e.request)
-          .then(r =>
-            r || (
-              e.request.mode === 'navigate'
-                ? caches.match('./index.html')
-                : Response.error()
-            )
-          )
-      )
+      .catch(async () => {
+
+        const cache = await caches.open(CACHE);
+
+        const cached = await cache.match(e.request);
+
+        if (cached) {
+          return cached;
+        }
+
+        if (e.request.mode === 'navigate') {
+          const fallback = await cache.match('./index.html');
+
+          return fallback || Response.error();
+        }
+
+        return Response.error();
+
+      })
   );
 
 });
