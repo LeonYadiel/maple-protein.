@@ -76,8 +76,6 @@ self.addEventListener('fetch', e => {
         return Response.error();
 
       })
-    // Temporary CI failure test
-const ciTest = ;
   );
 
 });
