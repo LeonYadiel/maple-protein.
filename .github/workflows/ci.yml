@@ -1,0 +1,55 @@
+name: Maple Protein CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'infra/**'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: JavaScript Validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Validate service worker
+        run: node --check sw.js
+
+      - name: Validate embedded JavaScript
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", html, re.S | re.I)
+          scripts = [s for s in scripts if s.strip()]
+
+          if not scripts:
+              raise SystemExit("No embedded JavaScript found.")
+
+          for i, script in enumerate(scripts):
+              Path(f"inline-script-{i}.js").write_text(script, encoding="utf-8")
+          PY
+
+          for file in inline-script-*.js; do
+            node --check "$file" || exit 1
+          done
+
+      - name: Validation successful
+        run: echo "All JavaScript syntax checks passed."
