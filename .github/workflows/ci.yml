@@ -79,7 +79,33 @@ jobs:
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+        
+      - name: Generate automatic cache version
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
 
+          path = Path("sw.js")
+          content = path.read_text(encoding="utf-8")
+          version = os.environ["GITHUB_SHA"]
+
+          content, count = re.subn(
+              r"const CACHE = CACHE_PREFIX \+ '[^']+';",
+              f"const CACHE = CACHE_PREFIX + '{version}';",
+              content
+          )
+
+          if count != 1:
+              raise SystemExit("Cache version replacement failed.")
+
+          path.write_text(content, encoding="utf-8")
+          print(f"Cache version: {version}")
+          PY
+
+          node --check sw.js
+          
       - name: Upload website artifact
         uses: actions/upload-pages-artifact@v3
         with:
