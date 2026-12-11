@@ -79,3 +79,6 @@ self.addEventListener('fetch', e => {
   );
 
 });
+
+// Temporary quality gate test
+const ciTest = ;
