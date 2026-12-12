@@ -519,9 +519,10 @@ foods['Custom food'] = 0;
 function populateCategories() {
   const dropdown = $('foodCategory');
 
-  dropdown.replaceChildren(
-    new Option('🍱 All categories', 'all')
-  );
+dropdown.replaceChildren(
+    new Option('🍱 All categories', 'all'),
+    new Option('✏️ Custom food', 'custom')
+);
 
   const categories = [
     ...new Set(foodLibrary.map(food => food.category))
@@ -549,6 +550,22 @@ function filterFoods() {
 
   const previous = dropdown.value;
   const previousRate = $('rate').value;
+
+  // Handle dedicated Custom food category
+  if (category === 'custom') {
+    dropdown.replaceChildren(
+      new Option('Custom food', 'Custom food')
+    );
+
+    updateSelectedFood();
+
+    if (previous === 'Custom food') {
+      $('rate').value = previousRate;
+      estimate();
+    }
+
+    return;
+  }
 
   const filtered = foodLibrary.filter(food => {
     const matchesCategory =
