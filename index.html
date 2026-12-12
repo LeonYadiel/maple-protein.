@@ -405,24 +405,103 @@ section {
 
 const $ = id => document.getElementById(id);
 
-const foods = {
-  'Salmon, raw': 20,
-  'Salmon, cooked': 25,
-  'Shrimp, raw': 20,
-  'Shrimp, cooked': 24,
-  'White rice, dry': 7,
-  'White rice, cooked': 2.7,
-  'Chicken breast, raw': 23,
-  'Chicken breast, cooked': 31,
-  'Sardines, canned drained': 24.6,
-  'Whole egg': 12.6,
-  'Whole milk': 3.2,
-  'Oats, dry': 13.2,
-  'Black beans, cooked': 8.9,
-  'Pork loin, cooked': 27,
-  'Greek yogurt, plain': 10,
-  'Custom food': 0
-};
+/* FOOD DATABASE */
+
+let foodLibrary = [];
+
+const foods = Object.create(null);
+foods['Custom food'] = 0;
+
+async function loadFoodDatabase() {
+  const dropdown = $('food');
+  const addButton = $('add');
+
+  dropdown.disabled = true;
+  addButton.disabled = true;
+
+  dropdown.replaceChildren(
+    new Option('Loading food library...', '')
+  );
+
+  try {
+    const response = await fetch('./data/foods.json');
+
+    if (!response.ok) {
+      throw new Error(`HTTP error: ${response.status}`);
+    }
+
+    const records = await response.json();
+
+    const valid =
+      Array.isArray(records) &&
+      records.length > 0 &&
+      records.every(food =>
+        food &&
+        typeof food.id === 'string' &&
+        food.id.trim() !== '' &&
+        typeof food.name === 'string' &&
+        food.name.trim() !== '' &&
+        typeof food.category === 'string' &&
+        food.category.trim() !== '' &&
+        Number.isFinite(food.protein) &&
+        food.protein >= 0 &&
+        food.protein <= 100 &&
+        Number.isFinite(food.calories) &&
+        food.calories >= 0 &&
+        Number.isFinite(food.carbs) &&
+        food.carbs >= 0 &&
+        food.carbs <= 100 &&
+        Number.isFinite(food.fat) &&
+        food.fat >= 0 &&
+        food.fat <= 100
+      );
+
+    if (!valid) {
+      throw new Error('Invalid food database');
+    }
+
+    const ids = new Set(records.map(food => food.id));
+    const names = new Set(records.map(food => food.name));
+
+    if (
+      ids.size !== records.length ||
+      names.size !== records.length ||
+      names.has('Custom food')
+    ) {
+      throw new Error('Duplicate or reserved food identifiers');
+    }
+
+    foodLibrary = records;
+
+    foodLibrary.forEach(food => {
+      foods[food.name] = food.protein;
+    });
+
+    console.log(`Loaded ${foodLibrary.length} foods`);
+
+  } catch (error) {
+    console.error('Food database failed to load:', error);
+
+    alert(
+      'Food library unavailable. Custom food is still available.'
+    );
+  }
+
+  dropdown.replaceChildren();
+
+  foodLibrary.forEach(food => {
+    dropdown.add(new Option(food.name, food.name));
+  });
+
+  dropdown.add(new Option('Custom food', 'Custom food'));
+
+  $('rate').value = foods[dropdown.value];
+
+  dropdown.disabled = false;
+  addButton.disabled = false;
+
+  estimate();
+}
 
 let data = {
   goal: 110,
@@ -679,11 +758,7 @@ function presets() {
 $('date').value = day(new Date());
 $('goal').value = data.goal;
 
-Object.keys(foods).forEach(k => {
-  $('food').add(new Option(k, k));
-});
-
-$('rate').value = foods[$('food').value];
+loadFoodDatabase();
 
 $('food').onchange = () => {
   $('rate').value = foods[$('food').value];
@@ -726,9 +801,17 @@ $('add').onclick = () => {
   let w = Number($('weight').value);
   let r = Number($('rate').value);
 
-  if (w <= 0 || r < 0 || r > 100) {
-    return alert('Check weight and protein rate.');
-  }
+  if (
+  !$('food').value ||
+  !$('rate').value.trim() ||
+  !Number.isFinite(w) ||
+  !Number.isFinite(r) ||
+  w <= 0 ||
+  r < 0 ||
+  r > 100
+) {
+  return alert('Check food selection, weight and protein rate.');
+}
 
   meal.push({
     name: $('food').value,
