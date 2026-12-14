@@ -385,12 +385,7 @@ input[readonly] {
     Loading food library...
   </p>
 
-  <label for="weight">Food weight (grams)</label>
-  <input id="weight" type="number"
-    min="0" step="0.1"
-    placeholder="e.g. 150">
-
-  <label for="servingSize">Reference serving size (g)</label>
+  <label for="servingSize">Serving size (g)</label>
   <input id="servingSize" type="number"
     min="0.1" step="0.1"
     value="100" readonly>
@@ -399,6 +394,11 @@ input[readonly] {
   <input id="rate" type="number"
     min="0" step="0.1"
     readonly>
+
+  <label for="weight">Amount consumed (g)</label>
+  <input id="weight" type="number"
+    min="0" step="0.1"
+    placeholder="e.g. 150">
 
   <p id="estimate"></p>
 
