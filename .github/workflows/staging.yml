@@ -2,6 +2,12 @@ name: Deploy to Staging
 
 on:
   workflow_dispatch:
+    inputs:
+      source_branch:
+        description: 'Feature branch to deploy to staging'
+        required: true
+        type: string
+        default: 'main'
 
 permissions:
   contents: read
@@ -18,7 +24,9 @@ jobs:
   deploy-staging:
     name: Prepare and Deploy Staging
     needs: validate
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment: staging
 
     steps:
       - name: Checkout selected branch
