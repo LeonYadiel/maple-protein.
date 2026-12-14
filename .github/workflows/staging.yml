@@ -1,0 +1,88 @@
+name: Deploy to Staging
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy-staging:
+    name: Prepare and Deploy Staging
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v5
+        with:
+          path: source
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Configure staging environment
+        working-directory: source
+        run: python3 scripts/configure_staging.py
+
+      - name: Validate staging configuration
+        working-directory: source
+        run: |
+          node --check sw.js
+          grep -q "mapleProteinStagingV1" index.html
+          grep -q "staging-maple-protein-" sw.js
+
+          if grep -q "mapleProteinV1" index.html; then
+            echo "Production storage key detected!"
+            exit 1
+          fi
+
+      - name: Checkout staging repository
+        uses: actions/checkout@v5
+        with:
+          repository: LeonYadiel/maple-protein-staging
+          ref: main
+          token: ${{ secrets.STAGING_DEPLOY_TOKEN }}
+          path: staging
+
+      - name: Transfer application files
+        run: |
+          cp source/index.html staging/
+          cp source/sw.js staging/
+          cp source/manifest.webmanifest staging/
+          cp source/icon-192.png staging/
+          cp source/icon-512.png staging/
+
+          mkdir -p staging/data
+          cp source/data/foods.json staging/data/
+
+      - name: Commit and push to staging
+        working-directory: staging
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add index.html sw.js manifest.webmanifest
+          git add icon-192.png icon-512.png data/foods.json
+
+          if git diff --cached --quiet; then
+            echo "Staging is already up to date."
+            exit 0
+          fi
+
+          git commit -m "deploy: staging from ${GITHUB_SHA}"
+          git push origin main
+
+      - name: Deployment summary
+        run: |
+          echo "Staging repository updated." >> "$GITHUB_STEP_SUMMARY"
+          echo "Source branch: $GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"
+          echo "Source commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo "GitHub Pages deployment must be verified." >> "$GITHUB_STEP_SUMMARY"
