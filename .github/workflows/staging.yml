@@ -11,8 +11,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate:
+    name: Validate Source Code
+    uses: ./.github/workflows/ci.yml
+
   deploy-staging:
     name: Prepare and Deploy Staging
+    needs: validate
     runs-on: ubuntu-latest
 
     steps:
