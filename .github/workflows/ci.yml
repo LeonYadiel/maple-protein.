@@ -15,137 +15,13 @@ permissions:
 
 jobs:
   validate:
-    name: JavaScript Validation
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v5
-        with:
-          node-version: '24'
-          package-manager-cache: false
-
-      - name: Validate service worker
-        run: node --check sw.js
-
-      - name: Validate food database
-        run: |
-          python3 - <<'PY'
-          import json
-          import math
-          from pathlib import Path
-
-          path = Path("data/foods.json")
-
-          if not path.is_file():
-              raise SystemExit("Food database not found.")
-
-          records = json.loads(path.read_text(encoding="utf-8"))
-
-          if not isinstance(records, list) or not records:
-              raise SystemExit("Food database must be a non-empty list.")
-
-          ids = set()
-          names = set()
-
-          for index, food in enumerate(records, start=1):
-              if not isinstance(food, dict):
-                  raise SystemExit(f"Invalid food record: {index}")
-
-              for field in ("id", "name", "category"):
-                  value = food.get(field)
-
-                  if not isinstance(value, str) or not value.strip():
-                      raise SystemExit(f"Record {index}: invalid {field}")
-
-              food_id = food["id"].strip()
-              name = food["name"].strip().casefold()
-
-              if food_id in ids:
-                  raise SystemExit(f"Duplicate food ID: {food_id}")
-
-              if name in names:
-                  raise SystemExit(f"Duplicate food name: {name}")
-
-              if name == "custom food":
-                  raise SystemExit("Reserved food name detected.")
-
-              ids.add(food_id)
-              names.add(name)
-
-              for field in ("protein", "calories", "carbs", "fat"):
-                  value = food.get(field)
-
-                  if (
-                      type(value) not in (int, float)
-                      or not math.isfinite(value)
-                      or value < 0
-                  ):
-                      raise SystemExit(f"{food_id}: invalid {field}")
-
-                  if field != "calories" and value > 100:
-                      raise SystemExit(f"{food_id}: {field} exceeds 100 g")
-
-          print(f"Food database validation passed: {len(records)} foods.")
-          PY
-
-      - name: Validate embedded JavaScript
-        run: |
-          python3 - <<'PY'
-          import re
-          from pathlib import Path
-
-          html = Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", html, re.S | re.I)
-          scripts = [s for s in scripts if s.strip()]
-
-          if not scripts:
-              raise SystemExit("No embedded JavaScript found.")
-
-          for i, script in enumerate(scripts):
-              Path(f"inline-script-{i}.js").write_text(script, encoding="utf-8")
-          PY
-
-          for file in inline-script-*.js; do
-            node --check "$file" || exit 1
-          done
-
-      - name: Generate automatic cache version
-        run: |
-          python3 - <<'PY'
-          import os
-          import re
-          from pathlib import Path
-
-          path = Path("sw.js")
-          content = path.read_text(encoding="utf-8")
-          version = os.environ["GITHUB_SHA"]
-
-          content, count = re.subn(
-              r"const CACHE = CACHE_PREFIX \+ '[^']+';",
-              f"const CACHE = CACHE_PREFIX + '{version}';",
-              content
-          )
-
-          if count != 1:
-              raise SystemExit("Cache version replacement failed.")
-
-          path.write_text(content, encoding="utf-8")
-          print(f"Cache version: {version}")
-          PY
-
-          node --check sw.js
-          
-      - name: Validation successful
-        run: echo "All JavaScript syntax checks passed."
+    name: Validate Application
+    uses: ./.github/workflows/validate.yml
 
   deploy:
     name: Deploy to Production
     needs: validate
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
 
     permissions:
@@ -162,12 +38,10 @@ jobs:
       cancel-in-progress: false
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
 
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v6
-        
+      - uses: actions/configure-pages@v6
+
       - name: Generate automatic cache version
         run: |
           python3 - <<'PY'
@@ -189,16 +63,14 @@ jobs:
               raise SystemExit("Cache version replacement failed.")
 
           path.write_text(content, encoding="utf-8")
-          print(f"Cache version: {version}")
+          print(f"Production cache version: {version}")
           PY
 
           node --check sw.js
-          
-      - name: Upload website artifact
-        uses: actions/upload-pages-artifact@v5
+
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: '.'
 
-      - name: Deploy website
+      - uses: actions/deploy-pages@v5
         id: deployment
-        uses: actions/deploy-pages@v5

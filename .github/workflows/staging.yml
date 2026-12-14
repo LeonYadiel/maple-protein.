@@ -1,0 +1,182 @@
+name: Deploy to Staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_branch:
+        description: 'Feature branch to deploy to staging'
+        required: true
+        type: string
+        default: 'main'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-deployment
+  cancel-in-progress: false
+
+jobs:
+  resolve-source:
+    name: Resolve Source Commit
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    outputs:
+      source_sha: ${{ steps.resolve.outputs.sha }}
+
+    steps:
+      - name: Checkout requested source
+        uses: actions/checkout@v5
+        with:
+          ref: refs/heads/${{ inputs.source_branch }}
+          persist-credentials: false
+
+      - name: Capture source commit
+        id: resolve
+        run: |
+          SHA=$(git rev-parse HEAD)
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "Source commit: $SHA"
+
+  validate:
+    name: Validate Source Code
+    needs: resolve-source
+    uses: ./.github/workflows/validate.yml
+    with:
+      source_ref: ${{ needs.resolve-source.outputs.source_sha }}
+
+  deploy-staging:
+    name: Prepare and Deploy Staging
+    needs: [resolve-source, validate]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+
+    steps:
+      - name: Checkout trusted deployment scripts
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          path: trusted
+          persist-credentials: false
+
+      - name: Checkout validated application
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.resolve-source.outputs.source_sha }}
+          path: source
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Verify source revision
+        working-directory: source
+        env:
+          EXPECTED_SHA: ${{ needs.resolve-source.outputs.source_sha }}
+        run: |
+          ACTUAL_SHA=$(git rev-parse HEAD)
+
+          if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+            echo "Source revision mismatch."
+            exit 1
+          fi
+
+          echo "Validated source revision confirmed."
+
+      - name: Prepare application files
+        run: |
+          mkdir -p prepared/data
+
+          for file in index.html sw.js manifest.webmanifest icon-192.png icon-512.png data/foods.json; do
+            if [ ! -f "source/$file" ] || [ -L "source/$file" ]; then
+              echo "Missing or unsafe application file: $file"
+              exit 1
+            fi
+          done
+
+          if [ -L source/data ]; then
+            echo "Unsafe data directory."
+            exit 1
+          fi
+
+          cp source/index.html prepared/
+          cp source/sw.js prepared/
+          cp source/manifest.webmanifest prepared/
+          cp source/icon-192.png prepared/
+          cp source/icon-512.png prepared/
+          cp source/data/foods.json prepared/data/
+
+      - name: Configure staging environment
+        working-directory: prepared
+        env:
+          GITHUB_SHA: ${{ needs.resolve-source.outputs.source_sha }}
+        run: python3 ../trusted/scripts/configure_staging.py
+
+      - name: Validate staging configuration
+        working-directory: prepared
+        run: |
+          node --check sw.js
+
+          grep -q "mapleProteinStagingV1" index.html
+          grep -q "staging-maple-protein-" sw.js
+
+          if grep -q "mapleProteinV1" index.html; then
+            echo "Production storage key detected!"
+            exit 1
+          fi
+
+          echo "Staging isolation checks passed."
+
+      - name: Checkout staging repository
+        uses: actions/checkout@v5
+        with:
+          repository: LeonYadiel/maple-protein-staging
+          ref: main
+          token: ${{ secrets.STAGING_DEPLOY_TOKEN }}
+          path: staging
+
+      - name: Transfer application files
+        run: |
+          cp prepared/index.html staging/
+          cp prepared/sw.js staging/
+          cp prepared/manifest.webmanifest staging/
+          cp prepared/icon-192.png staging/
+          cp prepared/icon-512.png staging/
+
+          mkdir -p staging/data
+          cp prepared/data/foods.json staging/data/
+
+      - name: Commit and push to staging
+        working-directory: staging
+        env:
+          SOURCE_SHA: ${{ needs.resolve-source.outputs.source_sha }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add index.html sw.js manifest.webmanifest
+          git add icon-192.png icon-512.png data/foods.json
+
+          if git diff --cached --quiet; then
+            echo "Staging is already up to date."
+            exit 0
+          fi
+
+          git commit -m "deploy: staging from ${SOURCE_SHA}"
+          git push origin main
+
+      - name: Deployment summary
+        env:
+          SOURCE_BRANCH: ${{ inputs.source_branch }}
+          SOURCE_SHA: ${{ needs.resolve-source.outputs.source_sha }}
+        run: |
+          echo "## Staging Deployment" >> "$GITHUB_STEP_SUMMARY"
+          echo "Source branch: $SOURCE_BRANCH" >> "$GITHUB_STEP_SUMMARY"
+          echo "Source commit: $SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo "Staging repository updated." >> "$GITHUB_STEP_SUMMARY"
+          echo "GitHub Pages deployment must be verified." >> "$GITHUB_STEP_SUMMARY"
