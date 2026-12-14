@@ -54,9 +54,17 @@ jobs:
     environment: staging
 
     steps:
-      - name: Checkout selected branch
+      - name: Checkout trusted deployment scripts
         uses: actions/checkout@v5
         with:
+          ref: ${{ github.sha }}
+          path: trusted
+          persist-credentials: false
+
+      - name: Checkout validated application
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.resolve-source.outputs.source_sha }}
           path: source
           persist-credentials: false
 
@@ -66,14 +74,54 @@ jobs:
           node-version: '24'
           package-manager-cache: false
 
-      - name: Configure staging environment
+      - name: Verify source revision
         working-directory: source
-        run: python3 scripts/configure_staging.py
+        env:
+          EXPECTED_SHA: ${{ needs.resolve-source.outputs.source_sha }}
+        run: |
+          ACTUAL_SHA=$(git rev-parse HEAD)
+
+          if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+            echo "Source revision mismatch."
+            exit 1
+          fi
+
+          echo "Validated source revision confirmed."
+
+      - name: Prepare application files
+        run: |
+          mkdir -p prepared/data
+
+          for file in index.html sw.js manifest.webmanifest icon-192.png icon-512.png data/foods.json; do
+            if [ ! -f "source/$file" ] || [ -L "source/$file" ]; then
+              echo "Missing or unsafe application file: $file"
+              exit 1
+            fi
+          done
+
+          if [ -L source/data ]; then
+            echo "Unsafe data directory."
+            exit 1
+          fi
+
+          cp source/index.html prepared/
+          cp source/sw.js prepared/
+          cp source/manifest.webmanifest prepared/
+          cp source/icon-192.png prepared/
+          cp source/icon-512.png prepared/
+          cp source/data/foods.json prepared/data/
+
+      - name: Configure staging environment
+        working-directory: prepared
+        env:
+          GITHUB_SHA: ${{ needs.resolve-source.outputs.source_sha }}
+        run: python3 ../trusted/scripts/configure_staging.py
 
       - name: Validate staging configuration
-        working-directory: source
+        working-directory: prepared
         run: |
           node --check sw.js
+
           grep -q "mapleProteinStagingV1" index.html
           grep -q "staging-maple-protein-" sw.js
 
@@ -81,6 +129,8 @@ jobs:
             echo "Production storage key detected!"
             exit 1
           fi
+
+          echo "Staging isolation checks passed."
 
       - name: Checkout staging repository
         uses: actions/checkout@v5
@@ -92,17 +142,19 @@ jobs:
 
       - name: Transfer application files
         run: |
-          cp source/index.html staging/
-          cp source/sw.js staging/
-          cp source/manifest.webmanifest staging/
-          cp source/icon-192.png staging/
-          cp source/icon-512.png staging/
+          cp prepared/index.html staging/
+          cp prepared/sw.js staging/
+          cp prepared/manifest.webmanifest staging/
+          cp prepared/icon-192.png staging/
+          cp prepared/icon-512.png staging/
 
           mkdir -p staging/data
-          cp source/data/foods.json staging/data/
+          cp prepared/data/foods.json staging/data/
 
       - name: Commit and push to staging
         working-directory: staging
+        env:
+          SOURCE_SHA: ${{ needs.resolve-source.outputs.source_sha }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -115,12 +167,16 @@ jobs:
             exit 0
           fi
 
-          git commit -m "deploy: staging from ${GITHUB_SHA}"
+          git commit -m "deploy: staging from ${SOURCE_SHA}"
           git push origin main
 
       - name: Deployment summary
+        env:
+          SOURCE_BRANCH: ${{ inputs.source_branch }}
+          SOURCE_SHA: ${{ needs.resolve-source.outputs.source_sha }}
         run: |
+          echo "## Staging Deployment" >> "$GITHUB_STEP_SUMMARY"
+          echo "Source branch: $SOURCE_BRANCH" >> "$GITHUB_STEP_SUMMARY"
+          echo "Source commit: $SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
           echo "Staging repository updated." >> "$GITHUB_STEP_SUMMARY"
-          echo "Source branch: $GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"
-          echo "Source commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
           echo "GitHub Pages deployment must be verified." >> "$GITHUB_STEP_SUMMARY"
