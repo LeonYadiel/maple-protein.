@@ -17,13 +17,38 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  resolve-source:
+    name: Resolve Source Commit
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    outputs:
+      source_sha: ${{ steps.resolve.outputs.sha }}
+
+    steps:
+      - name: Checkout requested source
+        uses: actions/checkout@v5
+        with:
+          ref: refs/heads/${{ inputs.source_branch }}
+          persist-credentials: false
+
+      - name: Capture source commit
+        id: resolve
+        run: |
+          SHA=$(git rev-parse HEAD)
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "Source commit: $SHA"
+
   validate:
     name: Validate Source Code
+    needs: resolve-source
     uses: ./.github/workflows/validate.yml
+    with:
+      source_ref: ${{ needs.resolve-source.outputs.source_sha }}
 
   deploy-staging:
     name: Prepare and Deploy Staging
-    needs: validate
+    needs: [resolve-source, validate]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: staging
