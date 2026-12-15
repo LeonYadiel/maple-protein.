@@ -3,7 +3,10 @@ import re
 from pathlib import Path
 
 # Deployment configuration
-version = os.environ["GITHUB_SHA"]
+version = os.environ["SOURCE_SHA"]
+
+if not re.fullmatch(r"[0-9a-f]{40}", version):
+    raise SystemExit("Invalid source commit SHA.")
 
 html = Path("index.html")
 worker = Path("sw.js")
