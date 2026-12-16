@@ -1,6 +1,34 @@
 # Maple Protein | Development journal 🏯
 
-A daily record of practical development and DevOps learning. Dates use the project’s local Eastern time (UTC-05:00 in December). Reconstructed from main-branch commit history, GitHub releases and recorded session results through December 15, 2026. Test totals are maintainer-reported manual results, not automated test reports. Days without verified changes are not invented.
+A daily record of practical development and DevOps learning. Dates use the project’s local Eastern time (UTC-05:00 in December). Reconstructed from main-branch commit history, GitHub releases and recorded session results through December 16, 2026. Test totals are maintainer-reported manual results, not automated test reports. Days without verified changes are not invented.
+
+## December 16 | Kaizen: Collapsible interface
+
+**Accomplishments**
+- Made five application cards collapsible and extended persistence to the existing nested Food Library (six panels total).
+- Kept daily protein progress visible and preserved unfinished meals, presets and nutritional records.
+- Added path-scoped interface preferences, touch-friendly headers, focus indicators and reduced-motion support.
+- Refined nutritional guidance placement beneath the preset deletion button after visual QA.
+- Removed a redundant egg icon declaration.
+- Verified automatic feature-branch CI and completed the full staging-to-production feature delivery.
+
+**Challenge and resolution:** Inline nutritional guidance wrapped alongside the delete button. A block-level paragraph with dedicated spacing corrected the layout without changing calculations or preset logic.
+
+| Manual test suite | Result |
+| --- | --- |
+| Initial UI acceptance | 7/7 |
+| Initial regression testing | 7/7 |
+| Final staging smoke tests | 6/6 |
+| Production acceptance | 7/7 |
+| Total | 27/27 |
+
+**Pipeline evidence:** CI run #59 passed in 8 seconds with production deployment skipped. Staging runs #8 and #9 passed in 31 and 51 seconds respectively, with matching source and cache SHAs. PR #36 merged; maintainer confirmed production functionality and improved mobile appearance.
+
+**Learning:** Native HTML details/summary, state management, separation of concerns, graceful degradation, accessibility, inline versus block layout, visual QA, risk-based regression testing and shift-left testing.
+
+**Traceability:** FEATURE-005 (#21), PR #36, commits 08c0ef4 and a219f45. Feature and fix push CI verified; #32 remains open for negative validation tests.
+
+**Next objective:** Automated functional regression testing (#7), including remaining negative CI checks (#32).
 
 ## December 15 | Kaizen: Operation Egg and pipeline recovery
 
