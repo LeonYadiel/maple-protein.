@@ -28,7 +28,6 @@ A practical certification companion. Each concept connects to an actual project 
 | Separation of concerns | Separate responsibilities | External food JSON and UI logic |
 | Backward compatibility | Preserve existing data and behavior | Custom serving-size fix retained saved log structure |
 | Technical debt | Track improvements not yet implemented | Cache script centralization and security backlog |
-
 | State management | Store and restore interface state | Path-scoped panel preferences |
 | Graceful degradation | Retain core behavior when an optional capability fails | Native panels still toggle if storage fails |
 | Accessibility | Support varied input methods and user preferences | Native details/summary, focus indicators and reduced motion |
