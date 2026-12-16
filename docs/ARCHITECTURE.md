@@ -1,6 +1,6 @@
 # Maple Protein | Architecture and deployment ⚙️
 
-Snapshot as of December 15, 2026. This is a static progressive web application (PWA), not a backend-hosted nutrition service.
+Snapshot as of December 16, 2026. This is a static progressive web application (PWA), not a backend-hosted nutrition service.
 
 ## Application components
 
@@ -46,9 +46,12 @@ Records are stored locally in the browser. Database foods use a 100 g reference;
 
 Staging and production use different storage keys and cache namespaces. They currently share a browser origin, so this is logical isolation, not a security boundary. Back up records before reinstalling or migrating; avoid clearing shared site data.
 
+## Interface state
+Five application cards and the nested Food Library use independent native details/summary controls. Daily progress stays visible. Quick Log defaults open; other panels default closed. Panel preferences use a separate localStorage key prefixed with mapleProteinPanelsV1: and scoped to the normalized URL path. This preserves environment-specific preferences without altering nutritional backup data. Storage failure falls back to usable native controls. Collapsing a panel does not remove its contents or reset an in-progress meal.
+
 ## Known limitations and roadmap
 - CI currently checks syntax and data structure, not comprehensive functional behavior.
-- Feature-branch push validation is configured but still awaits practical verification.
+- Feature and fix branch push validation are verified; negative validation tests remain pending (#32).
 - Production artifact scope and duplicated cache generation logic can be improved.
 - Security backlog includes action SHA pinning, scanning, CSP, separate origins and privacy/nutrition review (#27–31).
-- Full macro tracking, estimated portions, collapsible sections, preset editing and version notifications remain planned.
+- Full macro tracking, estimated portions, preset editing and version notifications remain planned.

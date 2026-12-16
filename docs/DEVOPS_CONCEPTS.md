@@ -28,6 +28,12 @@ A practical certification companion. Each concept connects to an actual project 
 | Separation of concerns | Separate responsibilities | External food JSON and UI logic |
 | Backward compatibility | Preserve existing data and behavior | Custom serving-size fix retained saved log structure |
 | Technical debt | Track improvements not yet implemented | Cache script centralization and security backlog |
+| State management | Store and restore interface state | Path-scoped panel preferences |
+| Graceful degradation | Retain core behavior when an optional capability fails | Native panels still toggle if storage fails |
+| Accessibility | Support varied input methods and user preferences | Native details/summary, focus indicators and reduced motion |
+| Dependency minimization | Prefer sufficient platform capabilities over extra libraries | Native collapsible panels |
+| Visual QA | Inspect presentation as well as behavior | Nutrition guidance moved below delete button |
+| Risk-based regression testing | Select tests according to change scope and impact | Six targeted checks after layout refinement |
 
 ## Quick review questions
 1. Why does a successful CI run not guarantee a correct deployment?
@@ -36,8 +42,11 @@ A practical certification companion. Each concept connects to an actual project 
 4. What is the difference between smoke, regression and negative testing?
 5. Why are different localStorage keys not a browser security boundary?
 
+6. Why keep interface preferences separate from nutrition records?
+7. Why did the layout-only change require a smaller regression suite?
+
 ## Current gaps
 - Automated functional regression tests (#7).
-- Feature-branch CI and remaining negative validation verification (#32).
+- Remaining negative validation verification (feature and fix branch CI verified) (#32).
 - Security hardening (#27–31).
 - Authoritative nutrition-data verification.
