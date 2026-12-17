@@ -34,6 +34,16 @@ A practical certification companion. Each concept connects to an actual project 
 | Dependency minimization | Prefer sufficient platform capabilities over extra libraries | Native collapsible panels |
 | Visual QA | Inspect presentation as well as behavior | Nutrition guidance moved below delete button |
 | Risk-based regression testing | Select tests according to change scope and impact | Six targeted checks after layout refinement |
+| Unit testing | Check an individual function in isolation | Actual calculateProtein function |
+| Data-driven testing | Generate cases from existing data | 50 foods × five portions |
+| Parameterized testing | Reuse test logic with varying inputs | Known-answer and boundary cases |
+| Assertions | Compare actual and expected behavior | Node strict assertions |
+| Boundary testing | Exercise limits and invalid inputs | Zero serving, negative weight, non-finite values |
+| Semantic validation | Reject logically invalid data despite valid syntax | Negative egg protein rejected in CI #68 |
+| Manual mutation testing | Introduce a deliberate defect to assess test sensitivity | Doubled formula triggered assertion failures |
+| Floating-point tolerance | Allow tiny numerical representation differences | Absolute tolerance of 1e-9 |
+| DRY | Avoid duplicated logic | Nested loops generate food checks |
+| Actionable error reporting | Identify the failing condition clearly | egg: invalid protein |
 
 ## Quick review questions
 1. Why does a successful CI run not guarantee a correct deployment?
@@ -45,8 +55,12 @@ A practical certification companion. Each concept connects to an actual project 
 6. Why keep interface preferences separate from nutrition records?
 7. Why did the layout-only change require a smaller regression suite?
 
+8. Why can valid JavaScript still fail a unit test?
+9. What does a deliberate mutation prove about a test suite?
+10. Why do database-driven tests not establish scientific nutrition accuracy?
+
 ## Current gaps
-- Automated functional regression tests (#7).
-- Remaining negative validation verification (feature and fix branch CI verified) (#32).
+- Browser-based functional regression tests (#7); calculation suite completed.
+- Consider extracting calculation logic into a shared module.
 - Security hardening (#27–31).
 - Authoritative nutrition-data verification.
