@@ -1,3 +1,4 @@
+
 /* CACHE CONFIGURATION */
 
 const CACHE_PREFIX = 'maple-protein-';
