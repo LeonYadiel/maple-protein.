@@ -115,5 +115,8 @@ jobs:
             node --check "$file" || exit 1
           done
 
+      - name: Run protein regression tests
+        run: node --test tests/protein.test.js
+
       - name: Validation successful
         run: echo "All application validation checks passed."
