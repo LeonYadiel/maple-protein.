@@ -1,6 +1,39 @@
 # Maple Protein | Development journal 🏯
 
-A daily record of practical development and DevOps learning. Dates use the project’s local Eastern time (UTC-05:00 in December). Reconstructed from main-branch commit history, GitHub releases and recorded session results through December 16, 2026. Test totals are maintainer-reported manual results, not automated test reports. Days without verified changes are not invented.
+A daily record of practical development and DevOps learning. Dates use the project’s local Eastern time (UTC-05:00 in December). Reconstructed from main-branch commit history, GitHub releases and recorded session results through December 17, 2026. Manual test totals are maintainer-reported; automated results are identified separately. Days without verified changes are not invented.
+
+## December 17 | Kaizen: Automated regression testing
+
+**Accomplishments**
+- Verified rejection and recovery for invalid service-worker JavaScript and negative nutritional data.
+- Added dependency-free Node.js regression tests for the actual application calculation function.
+- Generated five portion checks for each of 50 foods, plus 14 explicit calculation and boundary checks.
+- Integrated the suite into reusable validation for branch CI, PRs, staging and production.
+- Deliberately doubled the protein formula to prove the suite detects valid JavaScript with incorrect behavior, then restored it.
+- Verified the final branch diff contained only the test file and validation workflow; no application or food data changes.
+
+| Test or gate | Result |
+| --- | --- |
+| Invalid JavaScript, CI #66 | Expected failure |
+| JavaScript recovery | Passed |
+| Invalid food data, CI #68 | Expected failure |
+| Food recovery, CI #69 | Passed |
+| Automated regression suite | 264/264 passed; 113.38 ms |
+| Manual formula mutation | Expected assertion failure |
+| Final recovery, CI #74 | Passed |
+| PR CI #75 | Passed |
+| Production and staging integration | Maintainer confirmed successful checks and working apps |
+| Staging promotion #10 | Passed; source and cache SHA matched |
+
+**Challenge and resolution:** Syntax checks cannot detect an incorrect but syntactically valid formula. Assertions against known answers and data-driven expected values add behavioral protection. Invalid input returns zero under the current calculation contract.
+
+**Learning:** Unit tests, parameterized testing, assertions, boundary testing, floating-point tolerance, DRY, semantic validation, fail-fast behavior, actionable errors and manual mutation testing.
+
+**Traceability:** PR #38, main commit b6b0386, final feature commit 6a07d1b. INFRA-005 (#32) completed; QA-001 (#7) partially completed.
+
+**Remaining limitations:** Function extraction depends on the inline declaration structure. Tests do not verify browser interactions, persistence or scientific nutrition accuracy. Future work should consider extracting a shared module and adding browser automation.
+
+**Next objective:** Browser-based functional regression testing (#7).
 
 ## December 16 | Kaizen: Collapsible interface
 
