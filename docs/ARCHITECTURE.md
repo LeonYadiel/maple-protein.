@@ -1,6 +1,6 @@
 # Maple Protein | Architecture and deployment ⚙️
 
-Snapshot as of December 16, 2026. This is a static progressive web application (PWA), not a backend-hosted nutrition service.
+Snapshot as of December 17, 2026. This is a static progressive web application (PWA), not a backend-hosted nutrition service.
 
 ## Application components
 
@@ -12,7 +12,8 @@ Snapshot as of December 16, 2026. This is a static progressive web application (
 | sw.js | Offline caching and network-first fallback |
 | icon-192.png / icon-512.png | Installable application icons |
 | scripts/configure_staging.py | Apply staging storage and cache configuration |
-| .github/workflows/validate.yml | Reusable JavaScript and food database validation |
+| tests/protein.test.js | Node.js calculation regression suite |
+| .github/workflows/validate.yml | Reusable syntax, database and calculation validation |
 | .github/workflows/ci.yml | CI triggers and production deployment |
 | .github/workflows/staging.yml | Manual staging promotion |
 
@@ -49,9 +50,13 @@ Staging and production use different storage keys and cache namespaces. They cur
 ## Interface state
 Five application cards and the nested Food Library use independent native details/summary controls. Daily progress stays visible. Quick Log defaults open; other panels default closed. Panel preferences use a separate localStorage key prefixed with mapleProteinPanelsV1: and scoped to the normalized URL path. This preserves environment-specific preferences without altering nutritional backup data. Storage failure falls back to usable native controls. Collapsing a panel does not remove its contents or reset an in-progress meal.
 
+## Automated testing
+Reusable validation runs node --test tests/protein.test.js after syntax and food database checks. The suite extracts the actual inline calculateProtein declaration and executes it in a Node VM context without initializing the UI. Four known-answer cases, ten boundary cases and five portions per food yield 264 tests for the current 50-food library. Data-driven comparisons use an absolute tolerance of 1e-9. No external dependencies are required. Feature/fix CI, negative validation, mutation detection and recovery have been verified. Staging and production use the same reusable validation workflow.
+
 ## Known limitations and roadmap
-- CI currently checks syntax and data structure, not comprehensive functional behavior.
-- Feature and fix branch push validation are verified; negative validation tests remain pending (#32).
+- Browser interaction and persistence automation remain outstanding (#7).
+- Function extraction is coupled to the inline declaration format; a shared module could improve maintainability.
+- Calculation tests verify database-relative results, not scientific nutrient accuracy.
 - Production artifact scope and duplicated cache generation logic can be improved.
 - Security backlog includes action SHA pinning, scanning, CSP, separate origins and privacy/nutrition review (#27–31).
 - Full macro tracking, estimated portions, preset editing and version notifications remain planned.
