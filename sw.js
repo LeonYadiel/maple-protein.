@@ -1,6 +1,3 @@
-// Intentional syntax error for CI negative testing.
-const ciNegativeTest = ;
-
 /* CACHE CONFIGURATION */
 
 const CACHE_PREFIX = 'maple-protein-';
