@@ -1,3 +1,5 @@
+// Intentional syntax error for CI negative testing.
+const ciNegativeTest = ;
 
 /* CACHE CONFIGURATION */
 
