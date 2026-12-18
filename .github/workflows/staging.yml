@@ -90,26 +90,65 @@ jobs:
 
       - name: Prepare application files
         run: |
-          mkdir -p prepared/data
+          required_files=(
+            index.html
+            sw.js
+            manifest.webmanifest
+            icon-192.png
+            icon-512.png
+            data/foods.json
+          )
 
-          for file in index.html sw.js manifest.webmanifest icon-192.png icon-512.png data/foods.json; do
+          optional_files=(
+            css/base.css
+            css/layout.css
+            css/components.css
+            css/themes.css
+            js/app.js
+            js/core/storage.js
+            js/core/navigation.js
+            js/core/settings.js
+            js/modules/nutrition/nutrition.js
+            js/modules/nutrition/calculator.js
+            js/modules/nutrition/presets.js
+            js/modules/nutrition/history.js
+          )
+
+          copy_file() {
+            local file="$1"
+            local parent
+
+            parent=$(dirname "$file")
+
+            while [ "$parent" != "." ]; do
+              if [ -L "source/$parent" ]; then
+                echo "Unsafe directory: $parent"
+                exit 1
+              fi
+
+              parent=$(dirname "$parent")
+            done
+
             if [ ! -f "source/$file" ] || [ -L "source/$file" ]; then
               echo "Missing or unsafe application file: $file"
               exit 1
             fi
+
+            mkdir -p "prepared/$(dirname "$file")"
+            cp "source/$file" "prepared/$file"
+
+            echo "Prepared: $file"
+          }
+
+          for file in "${required_files[@]}"; do
+            copy_file "$file"
           done
 
-          if [ -L source/data ]; then
-            echo "Unsafe data directory."
-            exit 1
-          fi
-
-          cp source/index.html prepared/
-          cp source/sw.js prepared/
-          cp source/manifest.webmanifest prepared/
-          cp source/icon-192.png prepared/
-          cp source/icon-512.png prepared/
-          cp source/data/foods.json prepared/data/
+          for file in "${optional_files[@]}"; do
+            if [ -e "source/$file" ] || [ -L "source/$file" ]; then
+              copy_file "$file"
+            fi
+          done
 
       - name: Configure staging environment
         working-directory: prepared
@@ -151,14 +190,7 @@ jobs:
 
       - name: Transfer application files
         run: |
-          cp prepared/index.html staging/
-          cp prepared/sw.js staging/
-          cp prepared/manifest.webmanifest staging/
-          cp prepared/icon-192.png staging/
-          cp prepared/icon-512.png staging/
-
-          mkdir -p staging/data
-          cp prepared/data/foods.json staging/data/
+          cp -R prepared/. staging/
 
       - name: Commit and push to staging
         working-directory: staging
@@ -170,6 +202,12 @@ jobs:
 
           git add index.html sw.js manifest.webmanifest
           git add icon-192.png icon-512.png data/foods.json
+
+          for directory in css js; do
+            if [ -d "$directory" ]; then
+              git add -- "$directory/"
+            fi
+          done
 
           if git diff --cached --quiet; then
             echo "Staging is already up to date."
