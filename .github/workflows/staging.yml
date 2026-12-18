@@ -163,11 +163,28 @@ jobs:
         run: |
           node --check sw.js
 
-          grep -q "mapleProteinStagingV1" index.html
-          grep -Fxq "const CACHE_PREFIX = 'staging-maple-protein-';" sw.js
+          application_files=(index.html)
 
-          if grep -q "mapleProteinV1" index.html; then
+          if [ -d js ]; then
+            while IFS= read -r -d '' file; do
+              echo "Validating JavaScript: $file"
+              node --check "$file"
+              application_files+=("$file")
+            done < <(find js -type f -name '*.js' -print0)
+          fi
+
+          if ! grep -qF "mapleProteinStagingV1" "${application_files[@]}"; then
+            echo "Staging storage key not found!"
+            exit 1
+          fi
+
+          if grep -qF "mapleProteinV1" "${application_files[@]}"; then
             echo "Production storage key detected!"
+            exit 1
+          fi
+
+          if ! grep -Fxq "const CACHE_PREFIX = 'staging-maple-protein-';" sw.js; then
+            echo "Staging cache prefix mismatch!"
             exit 1
           fi
 
@@ -190,7 +207,11 @@ jobs:
 
       - name: Transfer application files
         run: |
+          rm -rf -- staging/css staging/js
+
           cp -R prepared/. staging/
+
+          echo "Staging application files synchronized."
 
       - name: Commit and push to staging
         working-directory: staging
@@ -204,8 +225,9 @@ jobs:
           git add icon-192.png icon-512.png data/foods.json
 
           for directory in css js; do
-            if [ -d "$directory" ]; then
-              git add -- "$directory/"
+            if [ -d "$directory" ] || \
+               [ -n "$(git ls-files -- "$directory/")" ]; then
+              git add -A -- "$directory/"
             fi
           done
 
