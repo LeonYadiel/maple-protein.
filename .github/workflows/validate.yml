@@ -167,7 +167,17 @@ jobs:
 
           print("Staging configuration Python syntax passed.")
           PY
+          
+      - name: Validate application asset preparation
+        run: |
+          TEMP_DIR=$(mktemp -d)
 
+          python3 scripts/prepare_assets.py \
+            --source . \
+            --destination "$TEMP_DIR/prepared"
+
+          echo "Application asset preparation passed."
+          
       - name: Run protein regression tests
         run: node --test tests/protein.test.js
 
