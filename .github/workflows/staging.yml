@@ -90,66 +90,10 @@ jobs:
 
       - name: Prepare application files
         run: |
-          required_files=(
-            index.html
-            sw.js
-            manifest.webmanifest
-            icon-192.png
-            icon-512.png
-            data/foods.json
-          )
-
-          optional_files=(
-            css/base.css
-            css/layout.css
-            css/components.css
-            css/themes.css
-            js/app.js
-            js/core/storage.js
-            js/core/navigation.js
-            js/core/settings.js
-            js/modules/nutrition/nutrition.js
-            js/modules/nutrition/calculator.js
-            js/modules/nutrition/presets.js
-            js/modules/nutrition/history.js
-          )
-
-          copy_file() {
-            local file="$1"
-            local parent
-
-            parent=$(dirname "$file")
-
-            while [ "$parent" != "." ]; do
-              if [ -L "source/$parent" ]; then
-                echo "Unsafe directory: $parent"
-                exit 1
-              fi
-
-              parent=$(dirname "$parent")
-            done
-
-            if [ ! -f "source/$file" ] || [ -L "source/$file" ]; then
-              echo "Missing or unsafe application file: $file"
-              exit 1
-            fi
-
-            mkdir -p "prepared/$(dirname "$file")"
-            cp "source/$file" "prepared/$file"
-
-            echo "Prepared: $file"
-          }
-
-          for file in "${required_files[@]}"; do
-            copy_file "$file"
-          done
-
-          for file in "${optional_files[@]}"; do
-            if [ -e "source/$file" ] || [ -L "source/$file" ]; then
-              copy_file "$file"
-            fi
-          done
-
+          python3 trusted/scripts/prepare_assets.py \
+            --source source \
+            --destination prepared
+          
       - name: Configure staging environment
         working-directory: prepared
         env:
