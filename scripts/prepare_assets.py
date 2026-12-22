@@ -137,6 +137,32 @@ def verify_source_asset(source_root, file):
     return True
 
 
+# GENERATE SERVICE WORKER PRECACHE INVENTORY
+
+def generate_precache(destination, approved_files):
+    worker = destination / "sw.js"
+    content = worker.read_text(encoding="utf-8")
+    marker = "const FILES = /* MAPLE_PRECACHE_FILES */ [];"
+
+    if content.count(marker) != 1:
+        raise ValueError(
+            "Expected exactly one precache marker."
+        )
+
+    urls = ["./"] + [
+        f"./{file}" for file in approved_files if file != "sw.js"
+    ]
+
+    replacement = f"const FILES = {json.dumps(urls, indent=2)};"
+
+    worker.write_text(
+        content.replace(marker, replacement),
+        encoding="utf-8"
+    )
+
+    print(f"Precache entries: {len(urls)}")
+
+
 # PREPARE APPLICATION ASSETS
 
 def prepare_assets(source_root, destination):
@@ -170,6 +196,8 @@ def prepare_assets(source_root, destination):
         shutil.copy2(source, target)
 
         print(f"Prepared: {file}")
+
+    generate_precache(destination, approved_files)
 
     print(f"Total assets prepared: {len(approved_files)}")
 
