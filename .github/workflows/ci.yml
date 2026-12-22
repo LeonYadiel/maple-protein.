@@ -44,7 +44,14 @@ jobs:
 
       - uses: actions/configure-pages@v6
 
+      - name: Prepare application files
+        run: |
+          python3 scripts/prepare_assets.py \
+            --source . \
+            --destination prepared
+
       - name: Generate automatic cache version
+        working-directory: prepared
         run: |
           python3 - <<'PY'
           import os
@@ -72,7 +79,7 @@ jobs:
 
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: '.'
+          path: 'prepared'
 
       - uses: actions/deploy-pages@v5
         id: deployment
