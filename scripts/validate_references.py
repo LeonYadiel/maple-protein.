@@ -123,7 +123,7 @@ const mod = new vm.SourceTextModule(code);
 console.log(JSON.stringify(mod.dependencySpecifiers));
 """
 
-  for file in sorted(root.rglob("*.js")):
+    for file in sorted(root.rglob("*.js")):
         if file == root / "sw.js":
             continue
         result = subprocess.run(
