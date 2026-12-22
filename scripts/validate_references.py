@@ -219,6 +219,62 @@ def validate_css(root):
 
     print("CSS asset reference validation passed.")
 
+# VALIDATE SERVICE WORKER PRECACHE
+
+def validate_precache(root):
+    worker = root / "sw.js"
+    content = worker.read_text(encoding="utf-8")
+
+    if "MAPLE_PRECACHE_FILES" in content:
+        raise ValueError("Unprocessed precache placeholder.")
+
+    matches = re.findall(
+        r"const FILES = (\[.*?\]);",
+        content,
+        re.DOTALL
+    )
+
+    if len(matches) != 1:
+        raise ValueError("Invalid precache inventory declaration.")
+
+    files = json.loads(matches[0])
+
+    if not isinstance(files, list) or not files:
+        raise ValueError("Empty or invalid precache inventory.")
+
+    if not all(isinstance(file, str) for file in files):
+        raise ValueError("Invalid precache entry.")
+
+    if len(files) != len(set(files)):
+        raise ValueError("Duplicate precache entries.")
+
+    expected = {"./"}
+
+    for file in root.rglob("*"):
+        if file.is_file() and file != worker:
+            expected.add(
+                "./" + file.relative_to(root).as_posix()
+            )
+
+    actual = set(files)
+
+    missing = expected - actual
+    unexpected = actual - expected
+
+    if missing or unexpected:
+        raise ValueError(
+            f"Precache mismatch. "
+            f"Missing: {sorted(missing)} "
+            f"Unexpected: {sorted(unexpected)}"
+        )
+
+    subprocess.run(
+        ["node", "--check", str(worker)],
+        check=True
+    )
+
+    print(f"Precache inventory verified: {len(files)} entries.")
+
 # COMMAND-LINE INTERFACE
 
 def main():
@@ -244,6 +300,7 @@ def main():
     validate_javascript(root)
     validate_css(root)
     validate_pwa_manifest(root)
+    validate_precache(root)
 
     print("All application asset reference checks passed.")
 
