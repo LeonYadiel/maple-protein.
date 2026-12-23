@@ -90,27 +90,10 @@ jobs:
 
       - name: Prepare application files
         run: |
-          mkdir -p prepared/data
-
-          for file in index.html sw.js manifest.webmanifest icon-192.png icon-512.png data/foods.json; do
-            if [ ! -f "source/$file" ] || [ -L "source/$file" ]; then
-              echo "Missing or unsafe application file: $file"
-              exit 1
-            fi
-          done
-
-          if [ -L source/data ]; then
-            echo "Unsafe data directory."
-            exit 1
-          fi
-
-          cp source/index.html prepared/
-          cp source/sw.js prepared/
-          cp source/manifest.webmanifest prepared/
-          cp source/icon-192.png prepared/
-          cp source/icon-512.png prepared/
-          cp source/data/foods.json prepared/data/
-
+          python3 trusted/scripts/prepare_assets.py \
+            --source source \
+            --destination prepared
+          
       - name: Configure staging environment
         working-directory: prepared
         env:
@@ -124,11 +107,28 @@ jobs:
         run: |
           node --check sw.js
 
-          grep -q "mapleProteinStagingV1" index.html
-          grep -Fxq "const CACHE_PREFIX = 'staging-maple-protein-';" sw.js
+          application_files=(index.html)
 
-          if grep -q "mapleProteinV1" index.html; then
+          if [ -d js ]; then
+            while IFS= read -r -d '' file; do
+              echo "Validating JavaScript: $file"
+              node --check "$file"
+              application_files+=("$file")
+            done < <(find js -type f -name '*.js' -print0)
+          fi
+
+          if ! grep -qF "mapleProteinStagingV1" "${application_files[@]}"; then
+            echo "Staging storage key not found!"
+            exit 1
+          fi
+
+          if grep -qF "mapleProteinV1" "${application_files[@]}"; then
             echo "Production storage key detected!"
+            exit 1
+          fi
+
+          if ! grep -Fxq "const CACHE_PREFIX = 'staging-maple-protein-';" sw.js; then
+            echo "Staging cache prefix mismatch!"
             exit 1
           fi
 
@@ -151,14 +151,11 @@ jobs:
 
       - name: Transfer application files
         run: |
-          cp prepared/index.html staging/
-          cp prepared/sw.js staging/
-          cp prepared/manifest.webmanifest staging/
-          cp prepared/icon-192.png staging/
-          cp prepared/icon-512.png staging/
+          rm -rf -- staging/css staging/js
 
-          mkdir -p staging/data
-          cp prepared/data/foods.json staging/data/
+          cp -R prepared/. staging/
+
+          echo "Staging application files synchronized."
 
       - name: Commit and push to staging
         working-directory: staging
@@ -170,6 +167,13 @@ jobs:
 
           git add index.html sw.js manifest.webmanifest
           git add icon-192.png icon-512.png data/foods.json
+
+          for directory in css js; do
+            if [ -d "$directory" ] || \
+               [ -n "$(git ls-files -- "$directory/")" ]; then
+              git add -A -- "$directory/"
+            fi
+          done
 
           if git diff --cached --quiet; then
             echo "Staging is already up to date."
