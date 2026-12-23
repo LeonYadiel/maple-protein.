@@ -4,14 +4,13 @@
 const CACHE_PREFIX = 'maple-protein-';
 const CACHE = CACHE_PREFIX + 'v1.5';
 
-const FILES = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png',
-  './data/foods.json'
-];
+/* AUTOMATIC PRECACHE INVENTORY */
+
+const FILES = /* MAPLE_PRECACHE_FILES */ [];
+
+if (!Array.isArray(FILES) || FILES.length === 0) {
+  throw new Error("Offline cache inventory is missing.");
+}
 
 
 /* INSTALL SERVICE WORKER */

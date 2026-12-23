@@ -1,0 +1,24 @@
+{
+  "required": [
+    "index.html",
+    "sw.js",
+    "manifest.webmanifest",
+    "icon-192.png",
+    "icon-512.png",
+    "data/foods.json"
+  ],
+  "optional": [
+    "css/base.css",
+    "css/layout.css",
+    "css/components.css",
+    "css/themes.css",
+    "js/app.js",
+    "js/core/storage.js",
+    "js/core/navigation.js",
+    "js/core/settings.js",
+    "js/modules/nutrition/nutrition.js",
+    "js/modules/nutrition/calculator.js",
+    "js/modules/nutrition/presets.js",
+    "js/modules/nutrition/history.js"
+  ]
+}
