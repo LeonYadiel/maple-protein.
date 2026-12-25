@@ -6,12 +6,12 @@
     "icon-192.png",
     "icon-512.png",
     "data/foods.json",
-    "css/base.css"
+    "css/themes.css",
+    "css/base.css",
+    "css/layout.css",
+    "css/components.css"
   ],
   "optional": [
-    "css/layout.css",
-    "css/components.css",
-    "css/themes.css",
     "js/app.js",
     "js/core/storage.js",
     "js/core/navigation.js",
