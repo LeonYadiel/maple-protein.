@@ -5,10 +5,10 @@
     "manifest.webmanifest",
     "icon-192.png",
     "icon-512.png",
-    "data/foods.json"
+    "data/foods.json",
+    "css/base.css"
   ],
   "optional": [
-    "css/base.css",
     "css/layout.css",
     "css/components.css",
     "css/themes.css",
