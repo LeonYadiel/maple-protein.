@@ -2,27 +2,39 @@
 
 const STORAGE_KEY = 'mapleProteinV1';
 
+
+/* STORAGE INITIALIZATION STATE */
+
+let storageInitialized = false;
+let storageSnapshot = null;
+
+
 /* LOAD APPLICATION DATA */
 
 export function loadData() {
+  storageInitialized = false;
+  storageSnapshot = null;
+
   const stored = localStorage.getItem(STORAGE_KEY);
 
   if (stored === null) {
+    storageInitialized = true;
     return null;
   }
 
   const data = JSON.parse(stored);
 
-  if (
-    !data ||
-    typeof data !== 'object' ||
-    !Number.isFinite(data.goal) ||
-    data.goal <= 0 ||
-    !Array.isArray(data.logs) ||
-    !Array.isArray(data.presets)
-  ) {
-    throw new Error('Invalid stored application data.');
+  try {
+    validateData(data);
+  } catch (error) {
+    throw new Error(
+      'Invalid stored application data.',
+      { cause: error }
+    );
   }
+
+  storageSnapshot = stored;
+  storageInitialized = true;
 
   return data;
 }
@@ -96,9 +108,27 @@ function validateData(data) {
 /* SAVE APPLICATION DATA */
 
 export function saveData(data) {
+  if (!storageInitialized) {
+    throw new Error(
+      'Storage write blocked: initialization incomplete.'
+    );
+  }
+
   validateData(data);
 
   const serialized = JSON.stringify(data);
 
+  const current = localStorage.getItem(STORAGE_KEY);
+
+  if (current !== storageSnapshot) {
+    storageInitialized = false;
+
+    throw new Error(
+      'Storage changed externally. Reload before saving.'
+    );
+  }
+
   localStorage.setItem(STORAGE_KEY, serialized);
+
+  storageSnapshot = serialized;
 }
