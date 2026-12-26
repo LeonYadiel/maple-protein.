@@ -2,17 +2,16 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const vm = require('node:vm');
+
+const { calculateProtein } = require(
+  '../js/modules/nutrition/calculator.js'
+);
 
 const root = join(__dirname, '..');
-const html = readFileSync(join(root, 'index.html'), 'utf8');
-const foods = JSON.parse(readFileSync(join(root, 'data', 'foods.json'), 'utf8'));
 
-// Exercise the actual application function without starting the browser UI.
-// Fail explicitly if its declaration changes or becomes ambiguous.
-const matches = [...html.matchAll(/^function calculateProtein\([^\n]*\) \{\r?\n[\s\S]*?^\}/gm)];
-assert.equal(matches.length, 1, 'Expected exactly one calculateProtein declaration');
-const calculateProtein = vm.runInNewContext(matches[0][0] + '\ncalculateProtein', {}, { timeout: 1000 });
+const foods = JSON.parse(
+  readFileSync(join(root, 'data', 'foods.json'), 'utf8')
+);
 
 const examples = [
   ['Chicken 100 g', 100, 31, 100, 31],
