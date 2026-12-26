@@ -1,7 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { loadData } = require('../js/core/storage.js');
+const {
+  loadData,
+  saveData
+} = require('../js/core/storage.js');
 
 /* SIMULATED BROWSER STORAGE */
 
@@ -123,4 +126,135 @@ test('Propagate storage access failures', t => {
     () => loadData(),
     /Storage unavailable/
   );
+});
+
+/* SIMULATED WRITABLE STORAGE */
+
+function mockWritableStorage(t) {
+  let stored = JSON.stringify({
+    goal: 135,
+    logs: [
+      {
+        id: 1,
+        date: '2026-12-26',
+        name: 'Migration Test',
+        protein: 25
+      }
+    ],
+    presets: []
+  });
+
+  mockStorage(t, stored);
+
+  localStorage.getItem = key => {
+    assert.equal(key, 'mapleProteinV1');
+    return stored;
+  };
+
+  localStorage.setItem = (key, value) => {
+    assert.equal(key, 'mapleProteinV1');
+    stored = value;
+  };
+
+  return () => stored;
+}
+
+
+/* SUCCESSFUL STORAGE WRITE */
+
+test('Save and reload application data', t => {
+  mockWritableStorage(t);
+
+  const data = loadData();
+
+  data.goal = 150;
+
+  saveData(data);
+
+  assert.deepEqual(loadData(), data);
+});
+
+
+/* INVALID STORAGE WRITES */
+
+const invalidWrites = [
+  ['Reject zero goal', { goal: 0 }],
+  ['Reject excessive goal', { goal: 501 }],
+  ['Reject invalid goal', { goal: NaN }],
+  ['Reject invalid logs', { logs: null }],
+  ['Reject invalid presets', { presets: null }],
+  ['Reject negative protein', {
+    logs: [{
+      date: '2026-12-26',
+      name: 'Invalid',
+      protein: -10
+    }]
+  }],
+  ['Reject invalid ingredient', {
+    presets: [{
+      name: 'Invalid meal',
+      items: [{
+        name: 'Chicken',
+        weight: -100,
+        protein: 31
+      }]
+    }]
+  }]
+];
+
+for (const [name, changes] of invalidWrites) {
+  test(name, t => {
+    const snapshot = mockWritableStorage(t);
+    const original = snapshot();
+
+    const data = {
+      ...loadData(),
+      ...changes
+    };
+
+    assert.throws(() => saveData(data), /Invalid/);
+
+    assert.equal(snapshot(), original);
+  });
+}
+
+
+/* STORAGE WRITE FAILURE */
+
+test('Preserve records when storage write fails', t => {
+  const snapshot = mockWritableStorage(t);
+  const original = snapshot();
+
+  const data = loadData();
+  data.goal = 200;
+
+  localStorage.setItem = () => {
+    throw new Error('Storage quota exceeded');
+  };
+
+  assert.throws(
+    () => saveData(data),
+    /Storage quota exceeded/
+  );
+
+  assert.equal(snapshot(), original);
+});
+
+
+/* SERIALIZATION FAILURE */
+
+test('Preserve records when serialization fails', t => {
+  const snapshot = mockWritableStorage(t);
+  const original = snapshot();
+
+  const data = loadData();
+
+  data.circular = data;
+
+  assert.throws(
+    () => saveData(data),
+    TypeError
+  );
+
+  assert.equal(snapshot(), original);
 });
