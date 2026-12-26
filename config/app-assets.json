@@ -9,7 +9,8 @@
     "css/themes.css",
     "css/base.css",
     "css/layout.css",
-    "css/components.css"
+    "css/components.css",
+    "js/modules/nutrition/calculator.js"
   ],
   "optional": [
     "js/app.js",
@@ -17,7 +18,6 @@
     "js/core/navigation.js",
     "js/core/settings.js",
     "js/modules/nutrition/nutrition.js",
-    "js/modules/nutrition/calculator.js",
     "js/modules/nutrition/presets.js",
     "js/modules/nutrition/history.js"
   ]
