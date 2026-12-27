@@ -248,6 +248,11 @@ import {
   preparePreset,
   removePreset
 } from './js/modules/nutrition/presets.js';
+
+import {
+  day,
+  getHistory
+} from './js/modules/nutrition/history.js';
   
 import {
   loadData,
@@ -507,20 +512,6 @@ function persist(candidate = data) {
 
 /* UTILITY FUNCTIONS */
 
-function day(d) {
-  return `${d.getFullYear()}-${String(
-    d.getMonth() + 1
-  ).padStart(2, '0')}-${String(
-    d.getDate()
-  ).padStart(2, '0')}`;
-}
-
-function shift(d, n) {
-  let x = new Date(d);
-  x.setDate(x.getDate() + n);
-  return x;
-}
-
 function fmt(n) {
   return Number(n.toFixed(1)) + ' g';
 }
@@ -531,10 +522,6 @@ function el(tag, t) {
   return e;
 }
 
-function total(d) {
-  return sum(data.logs.filter(x => x.date === d));
-}
-
   
 /* RENDER DASHBOARD */
 
@@ -543,8 +530,14 @@ function render() {
 
   if (!d) return;
 
-  let dt = new Date(d + 'T12:00:00');
-  let v = total(d);
+    const {
+    today: v,
+    week: wt,
+    month: mt,
+    weekAverage,
+    monthAverage,
+    chart
+  } = getHistory(data.logs, d, Number($('period').value));
   let g = data.goal;
 
   $('today').textContent = fmt(v) + ' / ' + fmt(g);
@@ -594,17 +587,6 @@ function render() {
     entries.textContent = 'No meals logged yet.';
   }
 
-  let w = day(shift(dt, -((dt.getDay() + 6) % 7)));
-  let m = d.slice(0, 7) + '-01';
-
-  let wt = sum(
-    data.logs.filter(x => x.date >= w && x.date <= d)
-  );
-
-  let mt = sum(
-    data.logs.filter(x => x.date >= m && x.date <= d)
-  );
-
   $('stats').replaceChildren();
 
   [
@@ -617,35 +599,28 @@ function render() {
     $('stats').append(box);
   });
 
-  $('averages').textContent =
+    $('averages').textContent =
     'Week average: ' +
-    fmt(wt / ((dt.getDay() + 6) % 7 + 1)) +
+    fmt(weekAverage) +
     ' · Month average: ' +
-    fmt(mt / dt.getDate());
+    fmt(monthAverage);
 
-  let days = Number($('period').value);
-
-  let arr = Array.from(
-    { length: days },
-    (_, i) => day(shift(dt, i - days + 1))
-  );
-
-  let max = Math.max(g, ...arr.map(total));
+  const max = Math.max(g, ...chart.map(row => row.protein));
 
   $('chart').replaceChildren();
 
-  arr.forEach(k => {
+  chart.forEach(({ date: k, protein }) => {
     let r = el('div', '');
     r.className = 'chartrow';
 
     let b = el('div', '');
     b.className = 'bar';
-    b.style.width = (100 * total(k) / max) + '%';
+    b.style.width = (100 * protein / max) + '%';
 
     r.append(
       el('span', k.slice(5)),
       b,
-      el('span', fmt(total(k)))
+      el('span', fmt(protein))
     );
 
     $('chart').append(r);
