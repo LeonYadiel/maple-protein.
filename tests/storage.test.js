@@ -259,8 +259,11 @@ test('Preserve records when serialization fails', t => {
     TypeError
   );
 
+  assert.equal(snapshot(), original);
+});
   
-  /* FAILED INITIALIZATION PROTECTION */
+
+/* FAILED INITIALIZATION PROTECTION */
 
 const initializationFailures = [
   ['Block writes after corrupted JSON', '{invalid', SyntaxError],
@@ -372,9 +375,6 @@ test('Allow consecutive successful saves', t => {
   saveData(data);
 
   assert.deepEqual(JSON.parse(snapshot()), data);
-});
-
-  assert.equal(snapshot(), original);
 });
 
 
