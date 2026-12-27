@@ -3,7 +3,9 @@ const assert = require('node:assert/strict');
 
 const {
   loadData,
-  saveData
+  saveData,
+  loadPanelPreferences,
+  savePanelPreferences
 } = require('../js/core/storage.js');
 
 /* SIMULATED BROWSER STORAGE */
@@ -372,4 +374,139 @@ test('Allow consecutive successful saves', t => {
 });
 
   assert.equal(snapshot(), original);
+});
+
+
+/* SIMULATED PANEL STORAGE */
+
+function mockPanelStorage(t) {
+  mockStorage(t, null);
+
+  const records = new Map();
+
+  localStorage.getItem = key =>
+    records.get(key) ?? null;
+
+  localStorage.setItem = (key, value) => {
+    records.set(key, value);
+  };
+
+  return records;
+}
+
+
+/* PANEL PREFERENCE PERSISTENCE */
+
+test('Save and restore panel preferences', t => {
+  mockPanelStorage(t);
+
+  const preferences = {
+    quickLogPanel: true,
+    historyPanel: false
+  };
+
+  savePanelPreferences('/app/', preferences);
+
+  assert.deepEqual(
+    loadPanelPreferences('/app/'),
+    preferences
+  );
+});
+
+
+/* MISSING PREFERENCES */
+
+test('Return empty preferences for new users', t => {
+  mockPanelStorage(t);
+
+  assert.deepEqual(
+    loadPanelPreferences('/app/'),
+    {}
+  );
+});
+
+
+/* PATH NORMALIZATION */
+
+test('Normalize index.html panel storage paths', t => {
+  mockPanelStorage(t);
+
+  savePanelPreferences('/app/index.html', {
+    historyPanel: true
+  });
+
+  assert.deepEqual(
+    loadPanelPreferences('/app/'),
+    { historyPanel: true }
+  );
+});
+
+
+/* ENVIRONMENT ISOLATION */
+
+test('Separate staging and production panels', t => {
+  mockPanelStorage(t);
+
+  savePanelPreferences('/maple-protein./', {
+    quickLogPanel: true
+  });
+
+  savePanelPreferences('/maple-protein-staging/', {
+    quickLogPanel: false
+  });
+
+  assert.equal(
+    loadPanelPreferences('/maple-protein./').quickLogPanel,
+    true
+  );
+
+  assert.equal(
+    loadPanelPreferences('/maple-protein-staging/').quickLogPanel,
+    false
+  );
+});
+
+
+/* INVALID PANEL PREFERENCES */
+
+test('Reject invalid panel preference values', t => {
+  const records = mockPanelStorage(t);
+
+  assert.throws(
+    () => savePanelPreferences('/app/', {
+      historyPanel: 'invalid'
+    }),
+    /Invalid panel preferences/
+  );
+
+  assert.equal(records.size, 0);
+});
+
+
+/* NUTRITION RECORD ISOLATION */
+
+test('Panel changes preserve nutrition records', t => {
+  const records = mockPanelStorage(t);
+
+  const original = JSON.stringify({
+    goal: 135,
+    logs: [],
+    presets: []
+  });
+
+  records.set('mapleProteinV1', original);
+
+  savePanelPreferences('/app/', {
+    historyPanel: true
+  });
+
+  assert.equal(
+    records.get('mapleProteinV1'),
+    original
+  );
+
+  assert.equal(
+    records.get('mapleProteinPanelsV1:/app/'),
+    JSON.stringify({ historyPanel: true })
+  );
 });
