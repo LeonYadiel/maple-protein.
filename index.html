@@ -244,6 +244,12 @@ import {
 import { calculateProtein } from './js/modules/nutrition/calculator.js';
 
 import {
+  copyPreset,
+  preparePreset,
+  removePreset
+} from './js/modules/nutrition/presets.js';
+  
+import {
   loadData,
   saveData,
   loadPanelPreferences,
@@ -864,54 +870,51 @@ $('saveMeal').onclick = () => {
   
 /* MEAL PRESETS */
 
+function savePresets(next) {
+  if (persist({ ...data, presets: next })) {
+    presets();
+  }
+}
+
 $('preset').onclick = () => {
-  if (!meal.length || !$('mealname').value.trim()) {
+  const change = preparePreset(
+    data.presets,
+    $('mealname').value,
+    meal
+  );
+
+  if (!change) {
     return alert('Name the meal and add ingredients first.');
   }
 
-  // Prevent duplicate meal preset names
-  const presetName = $('mealname').value.trim();
-
-  const existingIndex = data.presets.findIndex(
-    p => p.name.trim().toLowerCase() === presetName.toLowerCase()
-  );
-
-  const newPreset = {
-    name: presetName,
-    items: meal.map(x => ({ ...x }))
-  };
-
-  if (existingIndex !== -1) {
-    if (!confirm(`Overwrite "${data.presets[existingIndex].name}"?`)) {
-      return;
-    }
-
-    data.presets[existingIndex] = newPreset;
-  } else {
-    data.presets.push(newPreset);
+  if (
+    change.existing &&
+    !confirm(`Overwrite "${change.existing.name}"?`)
+  ) {
+    return;
   }
-  if (!persist()) return;
 
-  presets();
+  savePresets(change.next);
 };
 
 $('presets').onchange = () => {
-  if ($('presets').value === '') return;
+  const selected = $('presets').value;
 
-  let p = data.presets[Number($('presets').value)];
+  if (selected === '') return;
 
-  meal = p.items.map(x => ({ ...x }));
-  $('mealname').value = p.name;
+  const preset = data.presets[Number(selected)];
+
+  if (!preset) return;
+
+  meal = copyPreset(preset).items;
+  $('mealname').value = preset.name;
 
   mealRender();
 };
 
-// Delete saved meal preset
-
 $('deletePreset').onclick = () => {
   const selected = $('presets').value;
 
-  // Ensure a preset is selected
   if (selected === '') {
     return alert('Select a meal preset first.');
   }
@@ -919,19 +922,11 @@ $('deletePreset').onclick = () => {
   const index = Number(selected);
   const preset = data.presets[index];
 
-  // Validate the selected preset
-  if (!preset) return;
+  if (!preset || !confirm(`Delete "${preset.name}"?`)) {
+    return;
+  }
 
-  // Confirm deletion
-  if (!confirm(`Delete "${preset.name}"?`)) return;
-
-  // Remove the selected preset
-  data.presets.splice(index, 1);
-
-  // Save changes and refresh dropdown
-  if (!persist()) return;
-
-  presets();
+  savePresets(removePreset(data.presets, index));
 };
 
 /* EXPORT BACKUP */
