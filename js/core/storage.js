@@ -132,3 +132,61 @@ export function saveData(data) {
 
   storageSnapshot = serialized;
 }
+
+
+/* PANEL PREFERENCE STORAGE */
+
+function getPanelPreferenceKey(pathname) {
+  return 'mapleProteinPanelsV1:' +
+    pathname.replace(/\/index\.html$/, '/');
+}
+
+
+/* LOAD PANEL PREFERENCES */
+
+export function loadPanelPreferences(pathname) {
+  const key = getPanelPreferenceKey(pathname);
+  const stored = localStorage.getItem(key);
+
+  if (stored === null) {
+    return {};
+  }
+
+  const preferences = JSON.parse(stored);
+
+  if (
+    !preferences ||
+    typeof preferences !== 'object' ||
+    Array.isArray(preferences)
+  ) {
+    throw new Error('Invalid panel preferences.');
+  }
+
+  return preferences;
+}
+
+
+/* SAVE PANEL PREFERENCES */
+
+export function savePanelPreferences(
+  pathname,
+  preferences
+) {
+  if (
+    !preferences ||
+    typeof preferences !== 'object' ||
+    Array.isArray(preferences) ||
+    Object.values(preferences).some(
+      value => typeof value !== 'boolean'
+    )
+  ) {
+    throw new Error('Invalid panel preferences.');
+  }
+
+  const key = getPanelPreferenceKey(pathname);
+
+  localStorage.setItem(
+    key,
+    JSON.stringify(preferences)
+  );
+}
