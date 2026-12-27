@@ -1,3 +1,5 @@
+import { calculateProtein } from './calculator.js';
+
 /* FOOD LIBRARY FILTERING */
 
 export function filterFoodRecords(
@@ -67,5 +69,77 @@ export function getFoodSelection(name, foods) {
     servingSize: 100,
     rate: name ? (foods[name] ?? 0) : '',
     canAdd: Boolean(name)
+  };
+}
+
+
+/* INGREDIENT MANAGEMENT */
+
+export function createIngredient(
+  name,
+  weight,
+  rateText,
+  servingSize
+) {
+  const rate = Number(rateText);
+
+  if (!name) {
+    return { error: 'Select a food first.' };
+  }
+
+  if (!Number.isFinite(weight) || weight <= 0) {
+    return {
+      error: 'Enter a food weight greater than zero.'
+    };
+  }
+
+  if (!Number.isFinite(servingSize) || servingSize <= 0) {
+    return {
+      error: 'Enter a serving size greater than zero.'
+    };
+  }
+
+  if (
+    !rateText.trim() ||
+    !Number.isFinite(rate) ||
+    rate < 0 ||
+    rate > servingSize
+  ) {
+    return {
+      error: 'Protein must be between 0 and ' + servingSize + ' g.'
+    };
+  }
+
+  return {
+    item: {
+      name,
+      weight,
+      protein: calculateProtein(weight, rate, servingSize)
+    }
+  };
+}
+
+
+/* PROTEIN TOTALS */
+
+export function sumProtein(items) {
+  return items.reduce(
+    (total, item) => total + item.protein,
+    0
+  );
+}
+
+
+/* MEAL PREPARATION */
+
+export function prepareMeal(name, items) {
+  const protein = sumProtein(items);
+
+  if (protein <= 0) return null;
+
+  return {
+    name: name || 'Meal',
+    protein,
+    items: items.map(item => ({ ...item }))
   };
 }
