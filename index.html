@@ -235,6 +235,8 @@
 import { calculateProtein } from './js/modules/nutrition/calculator.js';
 
 import {
+  loadData,
+  saveData,
   loadPanelPreferences,
   savePanelPreferences
 } from './js/core/storage.js';
@@ -474,32 +476,60 @@ async function loadFoodDatabase() {
   $('foodCategory').disabled = false;
 }
 
-let data = {
-  goal: 110,
-  logs: [],
-  presets: []
-};
+/* APPLICATION DATA INITIALIZATION */
 
+let data;
 let meal = [];
 
 try {
-  data = JSON.parse(
-    localStorage.getItem('mapleProteinV1')
-  ) || data;
-} catch {}
+  const stored = loadData();
 
-/* LOCAL STORAGE */
+  data = stored ?? {
+    goal: 110,
+    logs: [],
+    presets: []
+  };
+} catch (error) {
+  console.error('Application data load failed:', error);
+
+  alert(
+    'Unable to load saved records. ' +
+    'Application startup stopped to protect your data. ' +
+    'Do not clear browser storage.'
+  );
+
+  throw error;
+}
+
+
+/* LAST SUCCESSFUL DATA STATE */
+
+let lastSavedData = JSON.stringify(data);
+
+
+/* SAVE APPLICATION DATA */
 
 function persist() {
   try {
-    localStorage.setItem(
-      'mapleProteinV1',
-      JSON.stringify(data)
-    );
-  } catch {
+    const snapshot = JSON.stringify(data);
+
+    saveData(data);
+
+    lastSavedData = snapshot;
+
+    return true;
+  } catch (error) {
+    data = JSON.parse(lastSavedData);
+
+    console.error('Application data save failed:', error);
+
     alert(
-      'Browser storage unavailable. Export a backup before leaving.'
+      'Unable to save changes. ' +
+      'Your previous records have been retained. ' +
+      'Reload the application before continuing.'
     );
+
+    return false;
   }
 }
 
@@ -580,7 +610,9 @@ function render() {
 
     b.onclick = () => {
       data.logs = data.logs.filter(y => y.id !== x.id);
-      persist();
+
+      if (!persist()) return;
+
       render();
     };
 
@@ -669,8 +701,11 @@ function log(name, protein, items) {
     items
   });
 
-  persist();
+  if (!persist()) return false;
+
   render();
+
+  return true;
 }
 
 /* MEAL CALCULATOR */
@@ -798,8 +833,14 @@ $('goal').onchange = () => {
 
   if (g > 0 && g <= 500) {
     data.goal = g;
-    persist();
+
+    if (!persist()) {
+      $('goal').value = data.goal;
+      return;
+    }
+
     render();
+    
   } else {
     $('goal').value = data.goal;
   }
@@ -811,7 +852,9 @@ $('quick').onclick = () => {
   let p = Number($('quickg').value);
 
   if (p > 0) {
-    log($('quickname').value || 'Quick protein', p);
+    if (!log($('quickname').value || 'Quick protein', p)) {
+      return;
+    }
     $('quickg').value = '';
     $('quickname').value = '';
   } else {
@@ -864,11 +907,13 @@ $('saveMeal').onclick = () => {
     return alert('Add ingredients first.');
   }
 
-  log(
+  if (!log(
     $('mealname').value || 'Meal',
     sum(meal),
     meal.slice()
-  );
+  )) {
+    return;
+  }
 
   meal = [];
   $('mealname').value = '';
@@ -903,7 +948,8 @@ $('preset').onclick = () => {
   } else {
     data.presets.push(newPreset);
   }
-  persist();
+  if (!persist()) return;
+
   presets();
 };
 
@@ -941,7 +987,8 @@ $('deletePreset').onclick = () => {
   data.presets.splice(index, 1);
 
   // Save changes and refresh dropdown
-  persist();
+  if (!persist()) return;
+
   presets();
 };
 
@@ -989,7 +1036,9 @@ $('import').onchange = async () => {
 
     if (confirm('Replace current records with backup?')) {
       data = x;
-      persist();
+
+      if (!persist()) return;
+
       $('goal').value = data.goal;
       presets();
       render();
