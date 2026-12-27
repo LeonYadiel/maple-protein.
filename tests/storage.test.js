@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const {
   loadData,
   saveData,
+  parseBackup,
   loadPanelPreferences,
   savePanelPreferences
 } = require('../js/core/storage.js');
@@ -510,3 +511,91 @@ test('Panel changes preserve nutrition records', t => {
     JSON.stringify({ historyPanel: true })
   );
 });
+
+
+/* BACKUP VALIDATION */
+
+const backup = {
+  goal: 135,
+  logs: [
+    {
+      date: '2024-02-29',
+      name: 'Lunch',
+      protein: 25
+    }
+  ],
+  presets: [
+    {
+      name: 'Chicken',
+      items: [
+        {
+          name: 'Chicken',
+          weight: 150,
+          protein: 46.5
+        }
+      ]
+    }
+  ]
+};
+
+test('Preview a leap-day backup without saving it', t => {
+  const snapshot = mockWritableStorage(t);
+  const before = snapshot();
+
+  assert.deepEqual(
+    parseBackup(JSON.stringify(backup)),
+    backup
+  );
+
+  assert.equal(snapshot(), before);
+});
+
+const withDate = date => ({
+  ...backup,
+  logs: [{ ...backup.logs[0], date }]
+});
+
+const invalidBackups = [
+  [
+    'Malformed JSON',
+    '{',
+    SyntaxError
+  ],
+  [
+    'Invalid goal',
+    { ...backup, goal: 0 },
+    /Invalid application data/
+  ],
+  [
+    'Impossible date',
+    withDate('2026-02-29'),
+    /Invalid log date/
+  ],
+  [
+    'Wrong date format',
+    withDate('2026-2-01'),
+    /Invalid log date/
+  ],
+  [
+    'Invalid ingredient',
+    {
+      ...backup,
+      presets: [{ name: 'Meal', items: [{}] }]
+    },
+    /Invalid ingredient/
+  ]
+];
+
+for (const [name, change, expected] of invalidBackups) {
+  test('Reject backup without changing storage: ' + name, t => {
+    const snapshot = mockWritableStorage(t);
+    const before = snapshot();
+
+    const text = typeof change === 'string'
+      ? change
+      : JSON.stringify(change);
+
+    assert.throws(() => parseBackup(text), expected);
+    assert.equal(snapshot(), before);
+  });
+}
