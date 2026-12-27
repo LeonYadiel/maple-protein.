@@ -37,13 +37,36 @@ for (const [name, weight, rate, serving, expected] of examples) {
 const portions = [[25, 0.25], [50, 0.5], [100, 1], [150, 1.5], [200, 2]];
 assert.ok(Array.isArray(foods) && foods.length > 0, 'Food library must not be empty');
 
-for (const food of foods) {
-  for (const [grams, multiplier] of portions) {
-    test(food.id + ': ' + grams + ' g', () => {
+test(`Food library: ${foods.length} foods × ${portions.length} portions`, () => {
+  const failures = [];
+
+  for (const food of foods) {
+    for (const [grams, multiplier] of portions) {
+      const label = `${food.id} at ${grams} g`;
       const expected = food.protein * multiplier;
-      const actual = calculateProtein(grams, food.protein, 100);
-      assert.ok(Number.isFinite(actual) && Math.abs(actual - expected) <= 1e-9,
-        'Expected ' + expected + ', received ' + actual);
-    });
+
+      try {
+        const actual = calculateProtein(
+          grams,
+          food.protein,
+          100
+        );
+
+        if (!(
+          Number.isFinite(actual) &&
+          Math.abs(actual - expected) <= 1e-9
+        )) {
+          failures.push(
+            `${label}: expected ${expected}, got ${actual}`
+          );
+        }
+      } catch (error) {
+        failures.push(`${label}: ${error.message}`);
+      }
+    }
   }
-}
+
+  if (failures.length) {
+    assert.fail(failures.join('\n'));
+  }
+});
