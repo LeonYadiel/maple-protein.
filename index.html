@@ -235,7 +235,10 @@
 import {
   filterFoodRecords,
   fetchFoodRecords,
-  getFoodSelection
+  getFoodSelection,
+  createIngredient,
+  prepareMeal,
+  sumProtein as sum
 } from './js/modules/nutrition/nutrition.js';
   
 import { calculateProtein } from './js/modules/nutrition/calculator.js';
@@ -516,10 +519,6 @@ function fmt(n) {
   return Number(n.toFixed(1)) + ' g';
 }
 
-function sum(a) {
-  return a.reduce((s, x) => s + x.protein, 0);
-}
-
 function el(tag, t) {
   let e = document.createElement(tag);
   e.textContent = t;
@@ -530,6 +529,7 @@ function total(d) {
   return sum(data.logs.filter(x => x.date === d));
 }
 
+  
 /* RENDER DASHBOARD */
 
 function render() {
@@ -672,6 +672,7 @@ function log(name, protein, items) {
   return true;
 }
 
+  
 /* MEAL CALCULATOR */
 
 function mealRender() {
@@ -810,6 +811,7 @@ $('goal').onchange = () => {
   }
 };
 
+  
 /* QUICK LOG EVENTS */
 
 $('quick').onclick = () => {
@@ -826,56 +828,31 @@ $('quick').onclick = () => {
   }
 };
 
+  
 /* MEAL EVENTS */
 
 $('add').onclick = () => {
-  const name = $('food').value;
-  const w = Number($('weight').value);
-  const r = Number($('rate').value);
-  const s = Number($('servingSize').value);
+  const { item, error } = createIngredient(
+    $('food').value,
+    Number($('weight').value),
+    $('rate').value,
+    Number($('servingSize').value)
+  );
 
-  if (!name) {
-    return alert('Select a food first.');
-  }
+  if (error) return alert(error);
 
-  if (!Number.isFinite(w) || w <= 0) {
-    return alert('Enter a food weight greater than zero.');
-  }
-
-  if (!Number.isFinite(s) || s <= 0) {
-    return alert('Enter a serving size greater than zero.');
-  }
-
-  if (
-    !$('rate').value.trim() ||
-    !Number.isFinite(r) ||
-    r < 0 ||
-    r > s
-  ) {
-    return alert('Protein must be between 0 and ' + s + ' g.');
-  }
-
-  meal.push({
-    name,
-    weight: w,
-    protein: calculateProtein(w, r, s)
-  });
-
+  meal.push(item);
   mealRender();
   $('weight').value = '';
   estimate();
 };
 
 $('saveMeal').onclick = () => {
-  if (sum(meal) <= 0) {
-    return alert('Add ingredients first.');
-  }
+  const entry = prepareMeal($('mealname').value, meal);
 
-  if (!log(
-    $('mealname').value || 'Meal',
-    sum(meal),
-    meal.slice()
-  )) {
+  if (!entry) return alert('Add ingredients first.');
+
+  if (!log(entry.name, entry.protein, entry.items)) {
     return;
   }
 
@@ -884,6 +861,7 @@ $('saveMeal').onclick = () => {
   mealRender();
 };
 
+  
 /* MEAL PRESETS */
 
 $('preset').onclick = () => {
