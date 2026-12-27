@@ -248,18 +248,3 @@ if (
 
 </body>
 </html>
-<!-- SERVICE WORKER -->
-
-<script>
-if (
-  "serviceWorker" in navigator &&
-  location.protocol !== "file:"
-) {
-  navigator.serviceWorker
-    .register("./sw.js")
-    .catch(console.error);
-}
-</script>
-
-</body>
-</html>
