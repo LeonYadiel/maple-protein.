@@ -234,7 +234,8 @@
   
 import {
   filterFoodRecords,
-  fetchFoodRecords
+  fetchFoodRecords,
+  getFoodSelection
 } from './js/modules/nutrition/nutrition.js';
   
 import { calculateProtein } from './js/modules/nutrition/calculator.js';
@@ -359,18 +360,24 @@ function filterFoods() {
   updateSelectedFood();
 }
 
+  
 /* UPDATE SELECTED FOOD */
-
 function updateSelectedFood() {
   const name = $('food').value;
-  const isCustom = name === 'Custom food';
+
+  const {
+    isCustom,
+    servingSize,
+    rate,
+    canAdd
+  } = getFoodSelection(name, foods);
 
   // Reset reference serving size
-  $('servingSize').value = 100;
+  $('servingSize').value = servingSize;
   $('servingSize').readOnly = !isCustom;
 
   // Configure protein input
-  $('rate').value = name ? (foods[name] ?? 0) : '';
+  $('rate').value = rate;
   $('rate').readOnly = !isCustom;
 
   // Update nutritional label
@@ -378,7 +385,7 @@ function updateSelectedFood() {
     ? 'Protein per serving (g)'
     : 'Protein per 100 g';
 
-  $('add').disabled = !name;
+  $('add').disabled = !canAdd;
 
   $('selectedFood').textContent = name
     ? 'Selected food: ' + name
