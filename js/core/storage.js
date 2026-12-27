@@ -190,3 +190,26 @@ export function savePanelPreferences(
     JSON.stringify(preferences)
   );
 }
+
+
+/* BACKUP VALIDATION */
+
+export function parseBackup(text) {
+  const candidate = JSON.parse(text);
+
+  validateData(candidate);
+
+  for (const { date } of candidate.logs) {
+    const day = new Date(date + 'T00:00:00Z');
+
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !Number.isFinite(day.getTime()) ||
+      day.toISOString().slice(0, 10) !== date
+    ) {
+      throw new Error('Invalid log date.');
+    }
+  }
+
+  return candidate;
+}
