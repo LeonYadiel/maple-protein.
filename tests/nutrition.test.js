@@ -4,7 +4,9 @@ const assert = require('node:assert/strict');
 const {
   filterFoodRecords,
   fetchFoodRecords,
-  getFoodSelection
+  getFoodSelection,
+  createIngredient,
+  prepareMeal
 } = require('../js/modules/nutrition/nutrition.js');
 
 test('Food filtering by category and search', () => {
@@ -103,4 +105,42 @@ test('Food selection preserves serving and input rules', () => {
     rate: '',
     canAdd: false
   });
+});
+
+
+/* MEAL AND INGREDIENT TESTS */
+
+test('Combine standard and custom servings without sharing draft items', () => {
+  const a = createIngredient('Chicken', 150, '31', 100).item;
+  const b = createIngredient('Custom food', 15, '24', 30).item;
+
+  const entry = prepareMeal('', [a, b]);
+
+  assert.equal(entry.name, 'Meal');
+  assert.equal(entry.protein, 58.5);
+
+  a.weight = 1;
+
+  assert.equal(entry.items[0].weight, 150);
+});
+
+test('Reject invalid ingredients and distinguish blank from zero', () => {
+  for (const args of [
+    ['', 10, '5', 100],
+    ['A', 0, '5', 100],
+    ['A', 10, '5', 0],
+    ['A', 10, '', 100],
+    ['A', 10, '-1', 100],
+    ['A', 10, '101', 100]
+  ]) {
+    assert.ok(createIngredient(...args).error);
+  }
+
+  const zero = createIngredient(
+    'Water', 100, '0', 100
+  ).item;
+
+  assert.equal(zero.protein, 0);
+  assert.equal(prepareMeal('Empty', []), null);
+  assert.equal(prepareMeal('Water', [zero]), null);
 });
