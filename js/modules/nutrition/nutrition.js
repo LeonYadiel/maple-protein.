@@ -57,3 +57,15 @@ export async function fetchFoodRecords(request = fetch) {
 
   return records;
 }
+
+
+/* FOOD SELECTION */
+
+export function getFoodSelection(name, foods) {
+  return {
+    isCustom: name === 'Custom food',
+    servingSize: 100,
+    rate: name ? (foods[name] ?? 0) : '',
+    canAdd: Boolean(name)
+  };
+}
