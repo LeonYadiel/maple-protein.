@@ -1,9 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { filterFoodRecords } = require(
-  '../js/modules/nutrition/nutrition.js'
-);
+const {
+  filterFoodRecords,
+  fetchFoodRecords
+} = require('../js/modules/nutrition/nutrition.js');
 
 test('Food filtering by category and search', () => {
   const a = { name: 'Chicken breast', category: 'meat' };
@@ -17,4 +18,58 @@ test('Food filtering by category and search', () => {
   assert.deepEqual(filterFoodRecords(foods, 'meat', 'chick'), [a]);
   assert.deepEqual(filterFoodRecords(foods, 'all', 'salmon'), []);
   assert.deepEqual(filterFoodRecords([], 'all', ''), []);
+});
+
+
+/* FOOD DATABASE */
+
+const library = require('../data/foods.json');
+
+const readFoods = records => fetchFoodRecords(async () => ({
+  ok: true,
+  json: async () => records
+}));
+
+test('Load the full food library', async () => {
+  assert.deepEqual(await readFoods(library), library);
+});
+
+test('Reject empty or invalid food records', async () => {
+  for (const records of [
+    [],
+    null,
+    [{ ...library[0], protein: -1 }]
+  ]) {
+    await assert.rejects(
+      readFoods(records),
+      /Invalid food database/
+    );
+  }
+});
+
+test('Reject duplicate IDs, names and reserved names', async () => {
+  const [a, b] = library;
+
+  for (const patch of [
+    { id: a.id },
+    { name: a.name },
+    { name: 'Custom food' }
+  ]) {
+    await assert.rejects(
+      readFoods([a, { ...b, ...patch }]),
+      /Duplicate or reserved/
+    );
+  }
+});
+
+test('Report unavailable food database', async () => {
+  const missing = async () => ({
+    ok: false,
+    status: 404
+  });
+
+  await assert.rejects(
+    fetchFoodRecords(missing),
+    /HTTP error: 404/
+  );
 });
