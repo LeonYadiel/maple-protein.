@@ -238,7 +238,8 @@ import {
   loadData,
   saveData,
   loadPanelPreferences,
-  savePanelPreferences
+  savePanelPreferences,
+  parseBackup
 } from './js/core/storage.js';
 
 const $ = id => document.getElementById(id);
@@ -509,12 +510,13 @@ let lastSavedData = JSON.stringify(data);
 
 /* SAVE APPLICATION DATA */
 
-function persist() {
+function persist(candidate = data) {
   try {
-    const snapshot = JSON.stringify(data);
+    const snapshot = JSON.stringify(candidate);
 
-    saveData(data);
+    saveData(candidate);
 
+    data = candidate;
     lastSavedData = snapshot;
 
     return true;
@@ -1014,41 +1016,46 @@ $('export').onclick = () => {
 /* RESTORE BACKUP */
 
 $('import').onchange = async () => {
+  const input = $('import');
+  const file = input.files[0];
+
+  if (!file) return;
+
+  const before = lastSavedData;
+  let candidate;
+
   try {
-    let x = JSON.parse(
-      await $('import').files[0].text()
-    );
-
-    if (
-      !Array.isArray(x.logs) ||
-      !Array.isArray(x.presets) ||
-      !Number.isFinite(x.goal) ||
-      x.goal <= 0 ||
-      x.logs.some(
-        y =>
-          typeof y.date !== 'string' ||
-          !Number.isFinite(y.protein) ||
-          y.protein < 0
-      ) ||
-      x.presets.some(y => !Array.isArray(y.items))
-    ) {
-      throw Error();
-    }
-
-    if (confirm('Replace current records with backup?')) {
-      data = x;
-
-      if (!persist()) return;
-
-      $('goal').value = data.goal;
-      presets();
-      render();
-    }
+    candidate = parseBackup(await file.text());
   } catch {
-    alert('Invalid backup file.');
+    alert(
+      'Cannot read or validate this backup. ' +
+      'Nothing was restored.'
+    );
+    return;
+  } finally {
+    input.value = '';
   }
+
+  if (before !== lastSavedData) {
+    alert(
+      'Records changed while reading the backup. ' +
+      'Please try again.'
+    );
+    return;
+  }
+
+  if (!confirm('Replace current records with backup?')) {
+    return;
+  }
+
+  if (!persist(candidate)) return;
+
+  $('goal').value = data.goal;
+  presets();
+  render();
 };
 
+  
 /* START APPLICATION */
 
 estimate();
