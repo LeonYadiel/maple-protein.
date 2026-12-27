@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 
 const {
   filterFoodRecords,
-  fetchFoodRecords
+  fetchFoodRecords,
+  getFoodSelection
 } = require('../js/modules/nutrition/nutrition.js');
 
 test('Food filtering by category and search', () => {
@@ -72,4 +73,34 @@ test('Report unavailable food database', async () => {
     fetchFoodRecords(missing),
     /HTTP error: 404/
   );
+});
+
+
+/* FOOD SELECTION TESTS */
+test('Food selection preserves serving and input rules', () => {
+  const foods = {
+    Chicken: 31,
+    'Custom food': 0
+  };
+
+  assert.deepEqual(getFoodSelection('Chicken', foods), {
+    isCustom: false,
+    servingSize: 100,
+    rate: 31,
+    canAdd: true
+  });
+
+  assert.deepEqual(getFoodSelection('Custom food', foods), {
+    isCustom: true,
+    servingSize: 100,
+    rate: 0,
+    canAdd: true
+  });
+
+  assert.deepEqual(getFoodSelection('', foods), {
+    isCustom: false,
+    servingSize: 100,
+    rate: '',
+    canAdd: false
+  });
 });
