@@ -17,3 +17,43 @@ export function filterFoodRecords(
     return matchesCategory && matchesSearch;
   });
 }
+
+
+/* FOOD DATABASE */
+
+export async function fetchFoodRecords(request = fetch) {
+  const response = await request('./data/foods.json');
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status}`);
+  }
+
+  const records = await response.json();
+
+  const text = value =>
+    typeof value === 'string' && value.trim() !== '';
+
+  const nutrient = value =>
+    Number.isFinite(value) && value >= 0 && value <= 100;
+
+  if (!Array.isArray(records) || !records.length || !records.every(food =>
+    food && text(food.id) && text(food.name) && text(food.category) &&
+    nutrient(food.protein) && nutrient(food.carbs) && nutrient(food.fat) &&
+    Number.isFinite(food.calories) && food.calories >= 0
+  )) {
+    throw new Error('Invalid food database');
+  }
+
+  const ids = new Set(records.map(food => food.id));
+  const names = new Set(records.map(food => food.name));
+
+  if (
+    ids.size !== records.length ||
+    names.size !== records.length ||
+    names.has('Custom food')
+  ) {
+    throw new Error('Duplicate or reserved food identifiers');
+  }
+
+  return records;
+}
