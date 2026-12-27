@@ -231,7 +231,9 @@
 <!-- APPLICATION LOGIC -->
 
 <script type="module">
-
+  
+import { filterFoodRecords } from './js/modules/nutrition/nutrition.js';
+  
 import { calculateProtein } from './js/modules/nutrition/calculator.js';
 
 import {
@@ -298,7 +300,7 @@ dropdown.replaceChildren(
 function filterFoods() {
   const dropdown = $('food');
   const category = $('foodCategory').value;
-  const query = $('foodSearch').value.trim().toLowerCase();
+  const query = $('foodSearch').value;
 
   const previous = dropdown.value;
   const previousRate = $('rate').value;
@@ -320,15 +322,11 @@ function filterFoods() {
   }
 
   // Filter database foods
-  const filtered = foodLibrary.filter(food => {
-    const matchesCategory =
-      category === 'all' || food.category === category;
-
-    const matchesSearch =
-      food.name.toLowerCase().includes(query);
-
-    return matchesCategory && matchesSearch;
-  });
+   const filtered = filterFoodRecords(
+    foodLibrary,
+    category,
+    query
+  );
 
   dropdown.replaceChildren();
 
