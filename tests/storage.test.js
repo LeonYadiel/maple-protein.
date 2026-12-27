@@ -256,5 +256,120 @@ test('Preserve records when serialization fails', t => {
     TypeError
   );
 
+  
+  /* FAILED INITIALIZATION PROTECTION */
+
+const initializationFailures = [
+  ['Block writes after corrupted JSON', '{invalid', SyntaxError],
+
+  ['Block writes after invalid stored data',
+    JSON.stringify({
+      goal: 135,
+      logs: 'invalid',
+      presets: []
+    }),
+    /Invalid stored application data/
+  ],
+
+  ['Block writes after storage access failure',
+    new Error('Storage unavailable'),
+    /Storage unavailable/
+  ]
+];
+
+for (const [name, value, expected] of initializationFailures) {
+  test(name, t => {
+    mockStorage(t, value);
+
+    assert.throws(() => loadData(), expected);
+
+    assert.throws(
+      () => saveData({
+        goal: 135,
+        logs: [],
+        presets: []
+      }),
+      /initialization incomplete/
+    );
+  });
+}
+
+
+/* EXTERNAL STORAGE MODIFICATION */
+
+test('Prevent overwriting externally modified records', t => {
+  const snapshot = mockWritableStorage(t);
+  const data = loadData();
+
+  const externalData = {
+    ...data,
+    goal: 180
+  };
+
+  localStorage.setItem(
+    'mapleProteinV1',
+    JSON.stringify(externalData)
+  );
+
+  data.goal = 150;
+
+  assert.throws(
+    () => saveData(data),
+    /Storage changed externally/
+  );
+
+  assert.equal(
+    snapshot(),
+    JSON.stringify(externalData)
+  );
+
+  assert.throws(
+    () => saveData(data),
+    /initialization incomplete/
+  );
+});
+
+
+/* FIRST-TIME USER INITIALIZATION */
+
+test('Allow first save after missing storage', t => {
+  mockStorage(t, null);
+
+  let stored = null;
+
+  localStorage.setItem = (key, value) => {
+    assert.equal(key, 'mapleProteinV1');
+    stored = value;
+  };
+
+  assert.equal(loadData(), null);
+
+  const data = {
+    goal: 110,
+    logs: [],
+    presets: []
+  };
+
+  saveData(data);
+
+  assert.deepEqual(JSON.parse(stored), data);
+});
+
+
+/* SNAPSHOT SYNCHRONIZATION */
+
+test('Allow consecutive successful saves', t => {
+  const snapshot = mockWritableStorage(t);
+  const data = loadData();
+
+  data.goal = 150;
+  saveData(data);
+
+  data.goal = 160;
+  saveData(data);
+
+  assert.deepEqual(JSON.parse(snapshot()), data);
+});
+
   assert.equal(snapshot(), original);
 });
