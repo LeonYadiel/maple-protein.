@@ -13,12 +13,12 @@
     "js/modules/nutrition/calculator.js",
     "js/core/storage.js",
     "js/modules/nutrition/nutrition.js",
-    "js/core/settings.js"
+    "js/modules/nutrition/presets.js"
   ],
   "optional": [
     "js/app.js",
     "js/core/navigation.js",
-    "js/modules/nutrition/presets.js",
+    "js/core/settings.js",
     "js/modules/nutrition/history.js"
   ]
 }
