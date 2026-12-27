@@ -234,6 +234,11 @@
 
 import { calculateProtein } from './js/modules/nutrition/calculator.js';
 
+import {
+  loadPanelPreferences,
+  savePanelPreferences
+} from './js/core/storage.js';
+
 const $ = id => document.getElementById(id);
 
 /* FOOD DATABASE */
@@ -720,22 +725,21 @@ function presets() {
   });
 }
 
+
 /* INTERFACE PREFERENCES */
 
-// Path-scoped key keeps preferences separate across Pages environments.
-const panelPreferenceKey = 'mapleProteinPanelsV1:' + location.pathname.replace(/\/index\.html$/, '/');
-
 function initializePanels() {
-  const panels = [...document.querySelectorAll('details[data-panel]')];
+  const panels = [
+    ...document.querySelectorAll('details[data-panel]')
+  ];
+
   let saved = {};
 
   try {
-    const value = JSON.parse(localStorage.getItem(panelPreferenceKey));
-    if (value && typeof value === 'object' && !Array.isArray(value)) {
-      saved = value;
-    }
-  } catch {
-    // Default states remain usable if storage is unavailable.
+    saved = loadPanelPreferences(location.pathname);
+  } catch (error) {
+    console.error('Panel preferences unavailable:', error);
+    return;
   }
 
   panels.forEach(panel => {
@@ -746,18 +750,24 @@ function initializePanels() {
 
   function savePanels() {
     try {
-      localStorage.setItem(panelPreferenceKey, JSON.stringify(
-        Object.fromEntries(panels.map(panel => [panel.id, panel.open]))
-      ));
-    } catch {
-      // Collapsible controls still work without persistent storage.
+      savePanelPreferences(
+        location.pathname,
+        Object.fromEntries(
+          panels.map(panel => [panel.id, panel.open])
+        )
+      );
+    } catch (error) {
+      console.error('Panel preferences save failed:', error);
     }
   }
 
-  panels.forEach(panel => panel.addEventListener('toggle', savePanels));
+  panels.forEach(panel =>
+    panel.addEventListener('toggle', savePanels)
+  );
 }
 
 initializePanels();
+  
 
 /* INITIALIZE APPLICATION */
 
