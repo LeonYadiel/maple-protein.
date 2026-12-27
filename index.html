@@ -232,7 +232,10 @@
 
 <script type="module">
   
-import { filterFoodRecords } from './js/modules/nutrition/nutrition.js';
+import {
+  filterFoodRecords,
+  fetchFoodRecords
+} from './js/modules/nutrition/nutrition.js';
   
 import { calculateProtein } from './js/modules/nutrition/calculator.js';
 
@@ -398,54 +401,7 @@ async function loadFoodDatabase() {
   );
 
   try {
-    const response = await fetch('./data/foods.json');
-
-    if (!response.ok) {
-      throw new Error(`HTTP error: ${response.status}`);
-    }
-
-    const records = await response.json();
-
-    const valid =
-      Array.isArray(records) &&
-      records.length > 0 &&
-      records.every(food =>
-        food &&
-        typeof food.id === 'string' &&
-        food.id.trim() !== '' &&
-        typeof food.name === 'string' &&
-        food.name.trim() !== '' &&
-        typeof food.category === 'string' &&
-        food.category.trim() !== '' &&
-        Number.isFinite(food.protein) &&
-        food.protein >= 0 &&
-        food.protein <= 100 &&
-        Number.isFinite(food.calories) &&
-        food.calories >= 0 &&
-        Number.isFinite(food.carbs) &&
-        food.carbs >= 0 &&
-        food.carbs <= 100 &&
-        Number.isFinite(food.fat) &&
-        food.fat >= 0 &&
-        food.fat <= 100
-      );
-
-    if (!valid) {
-      throw new Error('Invalid food database');
-    }
-
-    const ids = new Set(records.map(food => food.id));
-    const names = new Set(records.map(food => food.name));
-
-    if (
-      ids.size !== records.length ||
-      names.size !== records.length ||
-      names.has('Custom food')
-    ) {
-      throw new Error('Duplicate or reserved food identifiers');
-    }
-
-    foodLibrary = records;
+    foodLibrary = await fetchFoodRecords();
 
     foodLibrary.forEach(food => {
       foods[food.name] = food.protein;
