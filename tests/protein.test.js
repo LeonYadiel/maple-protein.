@@ -2,17 +2,16 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const vm = require('node:vm');
+
+const { calculateProtein } = require(
+  '../js/modules/nutrition/calculator.js'
+);
 
 const root = join(__dirname, '..');
-const html = readFileSync(join(root, 'index.html'), 'utf8');
-const foods = JSON.parse(readFileSync(join(root, 'data', 'foods.json'), 'utf8'));
 
-// Exercise the actual application function without starting the browser UI.
-// Fail explicitly if its declaration changes or becomes ambiguous.
-const matches = [...html.matchAll(/^function calculateProtein\([^\n]*\) \{\r?\n[\s\S]*?^\}/gm)];
-assert.equal(matches.length, 1, 'Expected exactly one calculateProtein declaration');
-const calculateProtein = vm.runInNewContext(matches[0][0] + '\ncalculateProtein', {}, { timeout: 1000 });
+const foods = JSON.parse(
+  readFileSync(join(root, 'data', 'foods.json'), 'utf8')
+);
 
 const examples = [
   ['Chicken 100 g', 100, 31, 100, 31],
@@ -38,13 +37,36 @@ for (const [name, weight, rate, serving, expected] of examples) {
 const portions = [[25, 0.25], [50, 0.5], [100, 1], [150, 1.5], [200, 2]];
 assert.ok(Array.isArray(foods) && foods.length > 0, 'Food library must not be empty');
 
-for (const food of foods) {
-  for (const [grams, multiplier] of portions) {
-    test(food.id + ': ' + grams + ' g', () => {
+test(`Food library: ${foods.length} foods × ${portions.length} portions`, () => {
+  const failures = [];
+
+  for (const food of foods) {
+    for (const [grams, multiplier] of portions) {
+      const label = `${food.id} at ${grams} g`;
       const expected = food.protein * multiplier;
-      const actual = calculateProtein(grams, food.protein, 100);
-      assert.ok(Number.isFinite(actual) && Math.abs(actual - expected) <= 1e-9,
-        'Expected ' + expected + ', received ' + actual);
-    });
+
+      try {
+        const actual = calculateProtein(
+          grams,
+          food.protein,
+          100
+        );
+
+        if (!(
+          Number.isFinite(actual) &&
+          Math.abs(actual - expected) <= 1e-9
+        )) {
+          failures.push(
+            `${label}: expected ${expected}, got ${actual}`
+          );
+        }
+      } catch (error) {
+        failures.push(`${label}: ${error.message}`);
+      }
+    }
   }
-}
+
+  if (failures.length) {
+    assert.fail(failures.join('\n'));
+  }
+});

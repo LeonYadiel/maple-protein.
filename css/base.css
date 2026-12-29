@@ -1,0 +1,14 @@
+/* GLOBAL APPLICATION STYLES */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font: 16px/1.5 "Noto Sans JP", system-ui, sans-serif;
+  background: var(--washi);
+  color: var(--sumi);
+  margin: auto;
+  max-width: 720px;
+  padding: 20px;
+}

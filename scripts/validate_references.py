@@ -13,9 +13,57 @@ class AssetReferenceParser(HTMLParser):
     def __init__(self):
         super().__init__()
         self.references = set()
+        self.structure = []
+        self.entry_count = 0
+        self.inline_scripts = set()
+        self.script_text = None
+
+    def fail(self, message):
+        line, _ = self.getpos()
+        raise ValueError(f"index.html line {line}: {message}")
+
+    def handle_data(self, data):
+        if self.script_text is not None:
+            self.script_text.append(data)
+        elif self.structure[-1:] in (["/body"], ["/html"]) and data.strip():
+            self.fail("Unexpected content after document closing tag.")
+
+    def handle_endtag(self, tag):
+        if tag in ("html", "head", "body"):
+            self.structure.append("/" + tag)
+        elif tag == "script" and self.script_text is not None:
+            source = "".join(self.script_text).strip()
+            self.script_text = None
+            if source in self.inline_scripts:
+                self.fail("Duplicate inline script.")
+            if source:
+                self.inline_scripts.add(source)
+
+    def validate_structure(self):
+        expected = ["html", "head", "/head", "body", "/body", "/html"]
+        if self.structure != expected:
+            self.fail("Expected one html, head and body with matching closing tags.")
+        if self.entry_count != 1:
+            self.fail("Expected exactly one js/app.js module script.")
 
     def handle_starttag(self, tag, attrs):
         attributes = dict(attrs)
+        if self.structure[-1:] in (["/body"], ["/html"]):
+            self.fail(f"Unexpected <{tag}> after document closing tag.")
+        if tag in ("html", "head", "body"):
+            self.structure.append(tag)
+
+        if tag == "script":
+            src = (attributes.get("src") or "").strip()
+            kind = (attributes.get("type") or "").strip().lower()
+            if src:
+                path = normalize_reference(src)
+                if path and Path(path) == Path("js/app.js"):
+                    if kind != "module":
+                        self.fail("js/app.js must use type=module.")
+                    self.entry_count += 1
+            elif kind in ("", "module", "text/javascript", "application/javascript"):
+                self.script_text = []
 
         if tag in ("script", "img", "source", "audio", "video"):
             self.add_reference(attributes.get("src"))
@@ -106,6 +154,7 @@ def validate_html(root):
 
     parser.feed(html_file.read_text(encoding="utf-8"))
     parser.close()
+    parser.validate_structure()
 
     for reference in sorted(parser.references):
         verify_reference(root, html_file, reference)

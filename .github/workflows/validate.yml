@@ -183,8 +183,8 @@ jobs:
 
           echo "Application reference validation passed."
           
-      - name: Run protein regression tests
-        run: node --test tests/protein.test.js
+      - name: Run application regression tests
+        run: node --test tests/*.test.js
 
       - name: Validation successful
         run: echo "All application validation checks passed."
