@@ -1,6 +1,98 @@
 # Maple Protein | Development journal 🏯
 
-A daily record of practical development and DevOps learning. Dates use the project’s local Eastern time (UTC-05:00 in December). Reconstructed from main-branch commit history, GitHub releases and recorded session results through December 17, 2026. Manual test totals are maintainer-reported; automated results are identified separately. Days without verified changes are not invented.
+A record of practical development and DevOps learning through December 27, 2026. Dates use Eastern time. Entries draw on commit history, releases, workflow runs and maintainer-reported manual checks.
+
+## December 27 | Kaizen — Storage migration verified on staging
+
+**Accomplishments**
+
+Added backup validation tests and made `js/core/storage.js` a required deployment asset. Grouped 250 food portion checks into one reported test that identifies each failing food and portion. Moved six accidentally nested storage tests out of the serialization test so they run independently.
+
+**Automated testing**
+
+[CI #128](https://github.com/LeonYadiel/maple-protein./actions/runs/52166597984) passed all 48 reported tests. The count fell from 297 because the 250 food checks now occupy one line. All five portions for each of 50 foods still run.
+
+**Manual testing**
+
+On [staging build #34](https://github.com/LeonYadiel/maple-protein-staging/actions/runs/52166874307), the maintainer confirmed that existing logs, the goal, a saved preset and panel preferences survived the upgrade without restoring a backup. Offline logging raised the test total from 76.5 g to 86.5 g. Deleting the entry returned it to 76.5 g after reload. A separate export and restore removed a temporary entry and preserved the original staging records across refresh.
+
+**Learning**
+
+Checking existing records before importing a backup distinguishes a successful upgrade from a successful recovery.
+
+**Next objective**
+
+Separate nutrition behavior from application startup in [#47](https://github.com/LeonYadiel/maple-protein./issues/47). Historical production backup compatibility and release verification remain open under [#48](https://github.com/LeonYadiel/maple-protein./issues/48).
+
+## December 26 | Kaizen — Shared calculator and guarded storage
+
+**Accomplishments**
+
+Moved `calculateProtein` into a module shared by the app and tests. Removed the test harness that extracted code from HTML. Centralized record and panel storage, blocked writes after failed initialization, and added a check for changes since the last read. Backup restoration now validates the file and saves the candidate before replacing active records.
+
+**Challenge and resolution**
+
+Synthetic backups exposed a deletion bug. Filtering by ID could remove multiple records when IDs were missing or repeated. Deleting by the selected record’s original array position preserved the other entries without rewriting historical IDs.
+
+**Testing**
+
+The maintainer verified standard and custom servings, meal totals and offline calculations on [staging build #33](https://github.com/LeonYadiel/maple-protein-staging/actions/runs/52023445385). Simulated storage tests covered failed writes, invalid data and stale snapshots. The staging baseline was saved before the storage rollout.
+
+**Traceability**
+
+[#45](https://github.com/LeonYadiel/maple-protein./issues/45) and [#46](https://github.com/LeonYadiel/maple-protein./issues/46) on `refactor/modular-architecture`.
+
+## December 25 | Kaizen — Extracting the Momiji styles
+
+**Accomplishments**
+
+Moved embedded CSS into theme, base, layout and component stylesheets in the original cascade order. All four became required assets. The combined rules matched the original stylesheet.
+
+**Testing**
+
+[CI #106](https://github.com/LeonYadiel/maple-protein./actions/runs/51863109345) passed. The maintainer compared desktop and mobile layouts, exercised panels and inputs, and confirmed offline styling with all four stylesheets among ten cache entries on [staging build #32](https://github.com/LeonYadiel/maple-protein-staging/actions/runs/51863304840). See [#44](https://github.com/LeonYadiel/maple-protein./issues/44).
+
+## December 23 | Kaizen — Production infrastructure release
+
+**Accomplishments**
+
+Merged [PR #49](https://github.com/LeonYadiel/maple-protein./pull/49) into `main`. Synchronized the refactor branch with the released infrastructure and retained its `refactor/**` CI trigger. The later CSS, calculator and storage changes remain on the refactor branch.
+
+**Testing**
+
+[Production #96](https://github.com/LeonYadiel/maple-protein./actions/runs/51418188047) and [staging #11](https://github.com/LeonYadiel/maple-protein./actions/runs/51418508422) deployed revision `957fd63`. All six staged files matched the expected build, including the staging storage key and cache prefix. [CI #97](https://github.com/LeonYadiel/maple-protein./actions/runs/51420027242) validated the synchronized branch and skipped production deployment.
+
+## December 22 | Kaizen — One offline inventory for both deployments
+
+**Accomplishments**
+
+Connected staging and production to the same preparation script. Added reference checks for HTML, JavaScript imports, CSS and manifest icons. Generated the service worker’s offline inventory from the approved files and checked it in CI.
+
+**Testing**
+
+The maintainer verified offline persistence and an upgrade from test cache v1.5 to v1.6. A deliberately broken v1.7 update left the working cache and saved entry intact.
+
+## December 21 | Kaizen — Testing the deployment package
+
+**Accomplishments**
+
+Added asset preparation to reusable CI validation. Building in a temporary directory exposed the exact files available to the deployment, including which optional modules were absent.
+
+## December 20 | Kaizen — Centralizing asset selection
+
+**Accomplishments**
+
+Introduced `config/app-assets.json` and `scripts/prepare_assets.py`. Required assets must exist. Optional modules can be added incrementally. Validation rejects duplicate entries, unsafe paths, symbolic links and unsupported file types before copying.
+
+## December 18 | Kaizen — Preparing staging for modules
+
+**Accomplishments**
+
+Extended staging to handle separate CSS and JavaScript files, apply the staging storage key inside modules and remove obsolete module files. Extended CI to check external scripts alongside inline JavaScript.
+
+**Traceability**
+
+[Modular migration tracker #40](https://github.com/LeonYadiel/maple-protein./issues/40) and infrastructure issues #41–43.
 
 ## December 17 | Kaizen: Automated regression testing
 
