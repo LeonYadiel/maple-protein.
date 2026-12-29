@@ -15,10 +15,13 @@
     "js/modules/nutrition/nutrition.js",
     "js/modules/nutrition/presets.js",
     "js/modules/nutrition/history.js",
+    "js/core/dom.js",
+    "js/core/settings.js",
+    "js/modules/nutrition/dashboard.js",
+    "js/modules/nutrition/food-library.js",
     "js/app.js"
   ],
   "optional": [
-    "js/core/navigation.js",
-    "js/core/settings.js"
+    "js/core/navigation.js"
   ]
 }
