@@ -251,12 +251,9 @@ let lastSavedData = JSON.stringify(data);
 
 /* SAVE APPLICATION DATA */
 
-function persist(candidate = data) {
+function persist(candidate) {
   try {
-    const snapshot = JSON.stringify(candidate);
-
-    saveData(candidate);
-
+    const snapshot = saveData(candidate);
     data = candidate;
     lastSavedData = snapshot;
 
@@ -338,10 +335,9 @@ function render() {
     b.className = 'secondary';
 
     b.onclick = () => {
-      data.logs.splice(index, 1);
+      const logs = data.logs.filter((_, i) => i !== index);
 
-      if (!persist()) return;
-
+      if (!persist({ ...data, logs })) return;
       render();
     };
 
@@ -404,15 +400,17 @@ function log(name, protein, items) {
     return alert('Enter a date and positive protein amount.');
   }
 
-  data.logs.push({
+  const entry = {
     id: Date.now() + Math.random(),
     date: $('date').value,
     name,
     protein,
     items
-  });
+  };
 
-  if (!persist()) return false;
+  if (!persist({ ...data, logs: [...data.logs, entry] })) {
+    return false;
+  }
 
   render();
 
@@ -544,9 +542,7 @@ $('goal').onchange = () => {
   let g = Number($('goal').value);
 
   if (g > 0 && g <= 500) {
-    data.goal = g;
-
-    if (!persist()) {
+    if (!persist({ ...data, goal: g })) {
       $('goal').value = data.goal;
       return;
     }
