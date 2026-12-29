@@ -5,6 +5,11 @@ const { join } = require('node:path');
 
 // Each scenario gets fresh ES modules, event handlers and simulated storage.
 const scenarios = {
+  history: 'Defer hidden history and preserve entries during goal and period changes',
+  failure: 'Keep the draft and previous records when a meal write fails',
+  restore: 'Refresh goal, totals and presets only after confirmed restore',
+  race: 'Protect a new log while a backup is being read',
+  deletion: 'Delete only the selected record even with repeated IDs',
   library: 'Start with saved records and populate the food library',
   fallback: 'Start without the database and log one custom meal',
   quick: 'Log once per quick click after repeated dashboard renders',
@@ -70,6 +75,7 @@ async function run(scenario) {
   const logs = () => JSON.parse(store.get(key)).logs;
   const alerts = [];
   let writes = 0;
+  let failWrites = false;
   const requests = [];
   Object.assign(globalThis, {
     document: {
@@ -82,6 +88,7 @@ async function run(scenario) {
     localStorage: {
       getItem: name => store.get(name) ?? null,
       setItem(name, value) {
+        if (name === key && failWrites) throw new Error('Storage full');
         if (name === key) writes++;
         store.set(name, value);
       }
@@ -116,6 +123,97 @@ async function run(scenario) {
   assert.deepEqual(alerts, []);
   if (scenario === 'library') return;
 
+  function showHistory(open) {
+    const panel = get('historyPanel');
+    panel.open = open;
+    for (const handler of panel.listeners.get('toggle')) handler.call(panel);
+  }
+
+  function quickLog() {
+    get('quickg').value = 12;
+    get('quick').fire('click');
+  }
+
+  if (scenario === 'history') {
+    quickLog();
+    assert.equal(get('chart').children.length, 0);
+    assert.equal(get('progress').value, '12');
+    const row = get('entries').children[0];
+    showHistory(true);
+    assert.equal(get('chart').children.length, 7);
+    get('period').value = 30;
+    get('period').fire('change');
+    assert.equal(get('chart').children.length, 30);
+    get('goal').value = 150;
+    get('goal').fire('change');
+    assert.equal(get('progress').max, 150);
+    assert.equal(get('entries').children[0], row);
+    showHistory(false);
+    const last = get('chart').children.at(-1);
+    quickLog();
+    assert.equal(get('chart').children.at(-1), last);
+    showHistory(true);
+    assert.equal(get('chart').children.at(-1).children[2].textContent, '24 g');
+    assert.equal(writes, 3);
+    return;
+  }
+
+  if (scenario === 'failure') {
+    get('weight').value = 100;
+    get('add').fire('click');
+    get('mealname').value = 'Draft';
+    failWrites = true;
+    get('saveMeal').fire('click');
+    assert.match(alerts.pop(), /unable to save/i);
+    assert.deepEqual(logs(), [original]);
+    assert.equal(get('mealname').value, 'Draft');
+    assert.equal(get('ingredients').children.length, 1);
+    assert.equal(get('progress').value, '0');
+    failWrites = false;
+    get('saveMeal').fire('click');
+    assert.equal(logs().length, 2);
+    assert.equal(get('ingredients').children.length, 0);
+    return;
+  }
+
+  if (['restore', 'race', 'deletion'].includes(scenario)) {
+    const backup = {
+      goal: 125,
+      logs: [original, { ...original, date: get('date').value, protein: 18 }],
+      presets: [{ name: 'Lunch', items: [{ name: 'Egg', weight: 50, protein: 6 }] }]
+    };
+    const input = get('import');
+    input.files = [{ text: async () => JSON.stringify(backup) }];
+    if (scenario === 'race') {
+      const pending = input.onchange();
+      quickLog();
+      await pending;
+      assert.match(alerts.pop(), /records changed/i);
+      assert.equal(writes, 1);
+      assert.equal(logs().at(-1).protein, 12);
+      return;
+    }
+    globalThis.confirm = () => false;
+    await input.onchange();
+    assert.equal(writes, 0);
+    assert.equal(get('goal').value, '135');
+    globalThis.confirm = () => true;
+    await input.onchange();
+    assert.equal(writes, 1);
+    assert.equal(get('goal').value, '125');
+    assert.equal(get('progress').value, '18');
+    assert.equal(get('presets').children[1].textContent, 'Lunch');
+    if (scenario === 'deletion') {
+      const button = get('entries').children[0].children[1];
+      button.fire('click');
+      button.fire('click');
+      assert.deepEqual(logs(), [original]);
+      assert.equal(writes, 2);
+    }
+    return;
+  }
+
+  showHistory(true);
   for (const days of [30, 7, 30, 7]) {
     get('period').value = days;
     get('period').fire('change');

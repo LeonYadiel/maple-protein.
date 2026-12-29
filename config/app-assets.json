@@ -19,6 +19,9 @@
     "js/core/settings.js",
     "js/modules/nutrition/dashboard.js",
     "js/modules/nutrition/food-library.js",
+    "js/core/records.js",
+    "js/core/backups.js",
+    "js/modules/nutrition/logging.js",
     "js/app.js"
   ],
   "optional": [
