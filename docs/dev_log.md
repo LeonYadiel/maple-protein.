@@ -1,6 +1,46 @@
 # Maple Protein | Development journal 🏯
 
-A record of practical development and DevOps learning through December 27, 2026. Dates use Eastern time. Entries draw on commit history, releases, workflow runs and maintainer-reported manual checks.
+A record of practical development and DevOps learning through December 29, 2026. Dates use Eastern time. Entries draw on commit history, releases, workflow runs and maintainer-reported manual checks.
+
+## December 29 | Kaizen — Modular tracker released to production
+
+**Staging verification**
+
+The maintainer reopened the upgraded staging app before importing anything. The December 28 total, individual entries, goal, presets and panel preferences matched the pre-upgrade baseline. With the device offline, a temporary 10 g entry survived a refresh. Deleting it and refreshing returned the total to the baseline.
+
+The maintainer tested both backup choices on staging. Cancelling left the records unchanged. Confirming restored the December 28 snapshot, which still matched after a refresh. A separate production export passed staging validation up to the confirmation prompt. The maintainer cancelled that import and kept a separate mobile backup.
+
+**Release and production verification**
+
+[PR #52](https://github.com/LeonYadiel/maple-protein./pull/52) merged the modular tracker into `main` at [e9c7427](https://github.com/LeonYadiel/maple-protein./commit/e9c7427228e67fbe82cc876b8579bb78be414c53). The branch update after staging changed only this journal. The maintainer reported that CI and production deployment passed. The previous production revision was [fde16f8](https://github.com/LeonYadiel/maple-protein./commit/fde16f86da4c403707f396f79029b09135a95825).
+
+On the primary mobile device, the maintainer confirmed that the app opened with its existing records and familiar layout. After closing the app and reopening it in airplane mode, the food library and calculators worked and the records remained intact. No production restore was needed.
+
+**Learning**
+
+Opening the upgraded app before restoring anything showed that the migration preserved existing records. Testing restore separately on staging verified recovery without replacing production data.
+
+**Next objective**
+
+Compare the released modules with the [Kintsugi Design Lab](https://github.com/LeonYadiel/maple-protein-design-lab). Map the new screens and interactive nutrient displays to the existing modules, and decide how to represent missing nutrient values in older protein-only records before changing the UI.
+
+## December 28 | Kaizen — Safer saves and a smaller application entry point
+
+**Accomplishments**
+
+- Changed logging, deletion and goal updates to prepare a proposed change before saving. Storage returns the serialized snapshot after a successful write, so the application can reuse it.
+- Moved shared DOM helpers, settings, dashboard rendering and food-library controls into four modules. This reduced `js/app.js` from 735 to 318 lines and brought the offline inventory to 20 entries.
+- Configured CI to cancel superseded development runs while keeping production and manual runs independent. Added HTML checks for duplicate inline scripts, a missing or repeated application entry point and invalid document structure.
+
+**Automated testing**
+
+The regression suite reached 66 passing tests. Four new tests simulated startup with saved records, custom meal logging without the food database, quick logging and meal entry after repeated renders. The grouped food test retained all 250 portion checks.
+
+Local negative tests caught an extra click handler and a broken custom-food fallback. The HTML validator rejected eight malformed examples, including the duplicated service worker block encountered during extraction.
+
+**Staging preparation**
+
+The maintainer recorded the existing goal and totals and exported a backup before upgrading staging. The staged build used [9c989e3](https://github.com/LeonYadiel/maple-protein./commit/9c989e3d91474ce5a842c67519f2e19773c4d3f9). Verification continued on December 29.
 
 ## December 27 | Kaizen — Storage migration verified on staging
 
