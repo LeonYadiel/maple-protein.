@@ -1,0 +1,30 @@
+{
+  "required": [
+    "index.html",
+    "sw.js",
+    "manifest.webmanifest",
+    "icon-192.png",
+    "icon-512.png",
+    "data/foods.json",
+    "css/themes.css",
+    "css/base.css",
+    "css/layout.css",
+    "css/components.css",
+    "js/modules/nutrition/calculator.js",
+    "js/core/storage.js",
+    "js/modules/nutrition/nutrition.js",
+    "js/modules/nutrition/presets.js",
+    "js/modules/nutrition/history.js",
+    "js/core/dom.js",
+    "js/core/settings.js",
+    "js/modules/nutrition/dashboard.js",
+    "js/modules/nutrition/food-library.js",
+    "js/core/records.js",
+    "js/core/backups.js",
+    "js/modules/nutrition/logging.js",
+    "js/app.js"
+  ],
+  "optional": [
+    "js/core/navigation.js"
+  ]
+}
