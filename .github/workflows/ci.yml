@@ -16,6 +16,11 @@ on:
 permissions:
   contents: read
 
+# Cancel superseded development runs
+concurrency:
+  group: maple-ci-${{ github.event_name }}-${{ github.ref }}-${{ (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && github.run_id || 'latest' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
+
 jobs:
   validate:
     name: Validate Application
