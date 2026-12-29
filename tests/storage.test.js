@@ -166,14 +166,15 @@ function mockWritableStorage(t) {
 /* SUCCESSFUL STORAGE WRITE */
 
 test('Save and reload application data', t => {
-  mockWritableStorage(t);
+  const snapshot = mockWritableStorage(t);
 
   const data = loadData();
 
   data.goal = 150;
 
-  saveData(data);
+  const saved = saveData(data);
 
+  assert.equal(saved, snapshot());
   assert.deepEqual(loadData(), data);
 });
 
