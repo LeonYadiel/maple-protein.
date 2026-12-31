@@ -5,6 +5,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
 import re
+import os
 
 
 # HTML ASSET REFERENCE PARSER
@@ -270,12 +271,21 @@ def validate_css(root):
 
 # VALIDATE SERVICE WORKER PRECACHE
 
+def report_precache(passed, failed):
+    message = f"Precache inventory — {passed} passed, {failed} failed"
+
+    print(message, flush=True)
+
+    summary = os.getenv("GITHUB_STEP_SUMMARY")
+
+    if summary:
+        with open(summary, "a", encoding="utf-8") as output:
+            print(f"### {message}", file=output)
+
+
 def validate_precache(root):
     worker = root / "sw.js"
     content = worker.read_text(encoding="utf-8")
-
-    if "MAPLE_PRECACHE_FILES" in content:
-        raise ValueError("Unprocessed precache placeholder.")
 
     matches = re.findall(
         r"const FILES = (\[.*?\]);",
@@ -283,46 +293,47 @@ def validate_precache(root):
         re.DOTALL
     )
 
-    if len(matches) != 1:
-        raise ValueError("Invalid precache inventory declaration.")
+    if "MAPLE_PRECACHE_FILES" in content or len(matches) != 1:
+        raise ValueError(
+            "Invalid or unprocessed precache declaration."
+        )
 
     files = json.loads(matches[0])
 
-    if not isinstance(files, list) or not files:
-        raise ValueError("Empty or invalid precache inventory.")
+    if not isinstance(files, list):
+        raise ValueError("Invalid precache inventory.")
 
-    if not all(isinstance(file, str) for file in files):
-        raise ValueError("Invalid precache entry.")
+    missing = {"./"} | {
+        "./" + path.relative_to(root).as_posix()
+        for path in root.rglob("*")
+        if path.is_file() and path != worker
+    }
 
-    if len(files) != len(set(files)):
-        raise ValueError("Duplicate precache entries.")
+    passed = 0
+    errors = []
 
-    expected = {"./"}
-
-    for file in root.rglob("*"):
-        if file.is_file() and file != worker:
-            expected.add(
-                "./" + file.relative_to(root).as_posix()
+    for entry in files:
+        if isinstance(entry, str) and entry in missing:
+            missing.remove(entry)
+            passed += 1
+        else:
+            errors.append(
+                f"Invalid, duplicate or unexpected: {entry!r}"
             )
 
-    actual = set(files)
+    errors.extend(
+        f"Missing: {path}" for path in sorted(missing)
+    )
 
-    missing = expected - actual
-    unexpected = actual - expected
+    report_precache(passed, len(errors))
 
-    if missing or unexpected:
-        raise ValueError(
-            f"Precache mismatch. "
-            f"Missing: {sorted(missing)} "
-            f"Unexpected: {sorted(unexpected)}"
-        )
+    if errors:
+        raise ValueError("\n".join(errors))
 
     subprocess.run(
         ["node", "--check", str(worker)],
         check=True
     )
-
-    print(f"Precache inventory verified: {len(files)} entries.")
 
 # COMMAND-LINE INTERFACE
 
@@ -345,11 +356,11 @@ def main():
 
     root = args.root.resolve()
 
+    validate_precache(root)
     validate_html(root)
     validate_javascript(root)
     validate_css(root)
     validate_pwa_manifest(root)
-    validate_precache(root)
 
     print("All application asset reference checks passed.")
 
