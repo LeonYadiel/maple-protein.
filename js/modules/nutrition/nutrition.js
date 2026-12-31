@@ -122,24 +122,35 @@ export function createIngredient(
 
 /* NUTRIENT TOTALS */
 
-export function sumNutrient(items, nutrient) {
-  if (!items.length) return null;
-
-  let total = 0;
+export function summarizeNutrient(items, nutrient) {
+  let subtotal = 0;
+  let known = 0;
 
   for (const item of items) {
     const value = item[nutrient];
 
-    if (!Number.isFinite(value) || value < 0) {
-      return null;
-    }
+    if (!Number.isFinite(value) || value < 0) continue;
 
-    total += value;
-
-    if (!Number.isFinite(total)) return null;
+    subtotal += value;
+    known++;
   }
 
-  return total;
+  const missing = items.length - known;
+  const valid = known > 0 && Number.isFinite(subtotal);
+
+  return {
+    known,
+    missing,
+    subtotal: valid ? subtotal : null,
+    total: valid && missing === 0 ? subtotal : null
+  };
+}
+
+
+/* COMPLETE NUTRIENT TOTAL */
+
+export function sumNutrient(items, nutrient) {
+  return summarizeNutrient(items, nutrient).total;
 }
 
 
