@@ -600,3 +600,81 @@ for (const [name, change, expected] of invalidBackups) {
     assert.equal(snapshot(), before);
   });
 }
+
+
+/* NUTRIENT STORAGE COMPATIBILITY */
+
+test('Preserve legacy logs, unknown nutrients and zeros', t => {
+  mockWritableStorage(t);
+
+  const data = loadData();
+
+  const item = {
+    name: 'Egg',
+    weight: 50,
+    protein: 6,
+    carbs: 0,
+    fat: null
+  };
+
+  data.logs.push({
+    ...data.logs[0],
+    id: 2,
+    protein: 6,
+    calories: 75,
+    items: [item]
+  });
+
+  data.presets.push({
+    name: 'Breakfast',
+    items: [item]
+  });
+
+  saveData(data);
+
+  assert.deepEqual(loadData(), data);
+  assert.deepEqual(parseBackup(JSON.stringify(data)), data);
+});
+
+
+/* INVALID NUTRIENT PROTECTION */
+
+test('Reject invalid nutrients without changing storage', t => {
+  const snapshot = mockWritableStorage(t);
+  const before = snapshot();
+  const data = loadData();
+
+  const item = {
+    name: 'Egg',
+    weight: 50,
+    protein: 6
+  };
+
+  data.logs[0].items = [{ ...item }];
+
+  data.presets.push({
+    name: 'Breakfast',
+    items: [item]
+  });
+
+  for (const [record, key, value] of [
+    [data.logs[0], 'calories', -1],
+    [data.logs[0].items[0], 'carbs', '5'],
+    [item, 'fat', false]
+  ]) {
+    record[key] = value;
+
+    const error = new RegExp('Invalid ' + key);
+
+    assert.throws(() => saveData(data), error);
+
+    assert.throws(
+      () => parseBackup(JSON.stringify(data)),
+      error
+    );
+
+    assert.equal(snapshot(), before);
+
+    delete record[key];
+  }
+});
