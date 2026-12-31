@@ -184,7 +184,30 @@ jobs:
           echo "Application reference validation passed."
           
       - name: Run application regression tests
-        run: node --test tests/*.test.js
+        run: |
+          report=$(mktemp)
+          status=0
+
+          node --test \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=tap --test-reporter-destination="$report" \
+            tests/*.test.js || status=$?
+
+          awk '
+            /^# pass [0-9]+$/ { passed = $3 }
+            /^# fail [0-9]+$/ { failed = $3 }
+            /^# skipped [0-9]+$/ { skipped = $3 }
+            END {
+              if (passed == "" || failed == "") {
+                print "### Regression tests — counts unavailable"
+                exit 1
+              }
+              printf "### Regression tests — %d passed, %d failed, %d skipped\n",
+                     passed, failed, skipped
+            }
+          ' "$report" >> "$GITHUB_STEP_SUMMARY"
+
+          exit "$status"
 
       - name: Validation successful
         run: echo "All application validation checks passed."
