@@ -6,7 +6,8 @@ const {
   fetchFoodRecords,
   getFoodSelection,
   createIngredient,
-  prepareMeal
+  prepareMeal,
+  summarizeNutrient
 } = require('../js/modules/nutrition/nutrition.js');
 
 test('Food filtering by category and search', () => {
@@ -143,4 +144,48 @@ test('Reject invalid ingredients and distinguish blank from zero', () => {
   assert.equal(zero.protein, 0);
   assert.equal(prepareMeal('Empty', []), null);
   assert.equal(prepareMeal('Water', [zero]), null);
+});
+
+
+/* PARTIAL NUTRIENT TOTALS */
+
+test('Keep partial daily calories separate from complete totals', () => {
+  const logs = [
+    { protein: 31, calories: 165 },
+    { protein: 10 }
+  ];
+
+  assert.deepEqual(summarizeNutrient(logs, 'calories'), {
+    known: 1,
+    missing: 1,
+    subtotal: 165,
+    total: null
+  });
+
+  assert.equal(summarizeNutrient(logs, 'protein').total, 41);
+  assert.equal(prepareMeal('Mixed', logs).calories, null);
+});
+
+
+/* ZERO AND UNKNOWN NUTRIENTS */
+
+test('Distinguish zero, unknown and empty days', () => {
+  assert.equal(
+    summarizeNutrient([{ carbs: 0 }], 'carbs').total,
+    0
+  );
+
+  assert.deepEqual(summarizeNutrient([{ fat: null }], 'fat'), {
+    known: 0,
+    missing: 1,
+    subtotal: null,
+    total: null
+  });
+
+  assert.deepEqual(summarizeNutrient([], 'fat'), {
+    known: 0,
+    missing: 0,
+    subtotal: null,
+    total: null
+  });
 });
