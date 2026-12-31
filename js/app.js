@@ -1,3 +1,4 @@
+import { initializeNavigation } from './core/navigation.js';
 import { openRecords } from './core/records.js';
 import { initializeBackups } from './core/backups.js';
 import { initializeSettings } from './core/settings.js';
@@ -31,6 +32,7 @@ function start() {
   const addIngredient = initializeLogging(records, getDate);
   initializeFoodLibrary(addIngredient);
   initializeBackups(records);
+  initializeNavigation();
 }
 
 start();
