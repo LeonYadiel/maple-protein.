@@ -69,14 +69,66 @@ export function initializeDashboard(records) {
   return () => date.value;
 }
 
-function renderProgress(nutrients, g) {
-  const v = nutrients.protein.total ?? 0;
-  $('today').textContent = fmt(v) + ' / ' + fmt(g);
-  $('progress').max = g;
-  $('progress').value = v;
+/* NUTRIENT PROGRESS */
+
+export function calculateProgress(summary, goal) {
+  const complete = summary.total !== null;
+  const amount = summary.total ?? summary.subtotal;
+
+  const hasGoal =
+    Number.isFinite(goal) && goal > 0;
+
+  const result = {
+    amount,
+    complete,
+    percent: null,
+    fill: null,
+    remaining: null,
+    excess: null
+  };
+
+  if (!hasGoal || !Number.isFinite(amount)) {
+    return result;
+  }
+
+  const percent = (amount / goal) * 100;
+
+  if (!Number.isFinite(percent)) {
+    return result;
+  }
+
+  result.percent = percent;
+  result.fill = Math.min(percent, 100);
+
+  if (complete) {
+    result.remaining = Math.max(0, goal - amount);
+    result.excess = Math.max(0, amount - goal);
+  }
+
+  return result;
+}
+
+
+/* PROGRESS RENDERING */
+
+function renderProgress(nutrients, goal) {
+  const progress = calculateProgress(
+    nutrients.protein,
+    goal
+  );
+
+  const amount = progress.amount ?? 0;
+
+  $('today').textContent =
+    fmt(amount) + ' / ' + fmt(goal);
+
+  $('progress').max = goal;
+  $('progress').value = amount;
 
   $('remaining').textContent =
-    v >= g ? 'Goal reached!' : fmt(g - v) + ' remaining';
+    progress.remaining === 0
+      ? 'Goal reached!'
+      : fmt(progress.remaining ?? goal) + ' remaining';
 }
 
 function renderEntries(logs, onDelete) {
