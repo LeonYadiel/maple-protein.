@@ -228,7 +228,17 @@ async function run(scenario) {
       get('quick').fire('click');
       assert.equal(writes, before + 1);
       assert.equal(logs().length, writes + 1);
-      assert.equal(logs().at(-1).protein, grams);
+      const saved = logs().at(-1);
+
+      assert.equal(saved.protein, grams);
+
+      for (const key of ['calories', 'carbs', 'fat', 'items']) {
+        assert.equal(
+          Object.hasOwn(saved, key),
+          false,
+          'Unexpected ' + key
+        );
+      }
     }
     assert.equal(get('progress').value, '30');
   } else {
@@ -244,8 +254,23 @@ async function run(scenario) {
     get('saveMeal').fire('click');
     assert.equal(writes, 1);
     assert.equal(logs().length, 2);
-    assert.equal(logs()[1].items.length, 1);
-    assert.equal(logs()[1].protein, scenario === 'fallback' ? 20 : foods[0].protein);
+    const saved = logs()[1];
+    const custom = scenario === 'fallback';
+
+    assert.equal(saved.items.length, 1);
+    assert.equal(saved.protein, custom ? 20 : foods[0].protein);
+
+    for (const key of ['calories', 'carbs', 'fat']) {
+      const expected = custom ? null : foods[0][key];
+
+      assert.equal(saved[key], expected, 'Meal ' + key);
+
+      assert.equal(
+        saved.items[0][key] ?? null,
+        expected,
+        'Ingredient ' + key
+      );
+    }
   }
   assert.deepEqual(logs()[0], original);
   assert.deepEqual(alerts, []);
