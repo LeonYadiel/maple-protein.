@@ -1,6 +1,26 @@
 import { $, el, fmt } from '../../core/dom.js';
 import { day, getHistory } from './history.js';
-import { sumProtein } from './nutrition.js';
+import { summarizeNutrient } from './nutrition.js';
+
+
+/* DAILY NUTRITION DATA */
+
+export function getDailyNutrition(logs, date) {
+  const entries = date
+    ? logs.filter(entry => entry.date === date)
+    : [];
+
+  return {
+    entries,
+
+    nutrients: {
+      protein: summarizeNutrient(entries, 'protein'),
+      calories: summarizeNutrient(entries, 'calories'),
+      carbs: summarizeNutrient(entries, 'carbs'),
+      fat: summarizeNutrient(entries, 'fat')
+    }
+  };
+}
 
 export function initializeDashboard(records) {
   const date = $('date');
@@ -20,15 +40,16 @@ export function initializeDashboard(records) {
     renderHistory(getHistory(logs, date.value, Number(period.value)), goal);
   }
 
-  let total = 0;
+  let nutrients;
 
   function refreshDay() {
     const { logs, goal } = records.read();
-    const selected = date.value;
-    const entries = selected ? logs.filter(entry => entry.date === selected) : [];
-    renderEntries(entries, records.remove);
-    total = sumProtein(entries);
-    renderProgress(total, goal);
+    const dayData = getDailyNutrition(logs, date.value);
+
+    nutrients = dayData.nutrients;
+
+    renderEntries(dayData.entries, records.remove);
+    renderProgress(nutrients, goal);
     refreshHistory();
   }
 
@@ -39,7 +60,7 @@ export function initializeDashboard(records) {
     if (next.logs !== before.logs) {
       refreshDay();
     } else if (next.goal !== before.goal) {
-      renderProgress(total, next.goal);
+      renderProgress(nutrients, next.goal);
       refreshHistory();
     }
   });
@@ -48,7 +69,8 @@ export function initializeDashboard(records) {
   return () => date.value;
 }
 
-function renderProgress(v, g) {
+function renderProgress(nutrients, g) {
+  const v = nutrients.protein.total ?? 0;
   $('today').textContent = fmt(v) + ' / ' + fmt(g);
   $('progress').max = g;
   $('progress').value = v;
